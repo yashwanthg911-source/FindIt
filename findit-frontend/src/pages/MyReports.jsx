@@ -1,7 +1,7 @@
 
 import './MyReports.css'
 import Navbar from '../components/Navbar'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Search,
@@ -22,6 +22,7 @@ import {
   XCircle,
   FileText
 } from 'lucide-react'
+import api from '../api/axiosConfig'
 
 const sampleReports = [
   {
@@ -106,7 +107,7 @@ const sampleReports = [
 function MyReports() {
   const navigate = useNavigate()
 
-  const [reports, setReports] = useState(sampleReports)
+  const [reports, setReports] = useState([])
   const [searchTerm, setSearchTerm] = useState('')
   const [typeFilter, setTypeFilter] = useState('ALL')
   const [statusFilter, setStatusFilter] = useState('ALL')
@@ -114,6 +115,31 @@ function MyReports() {
   const [currentPage, setCurrentPage] = useState(1)
   const [selectedReport, setSelectedReport] = useState(null)
   const [deleteReportId, setDeleteReportId] = useState(null)
+
+  useEffect(() => {
+  const fetchMyReports = async () => {
+    try {
+      const response = await api.get('/items/my-reports')
+     const mappedReports = response.data.map(item => ({
+  id: item.id,
+  name: item.itemName,
+  category: item.category,
+  type: item.reportType,
+  location: item.location,
+  date: item.itemDate,
+  status: item.status,
+  description: item.description,
+  image: item.imageUrl
+}))
+
+setReports(mappedReports)
+    } catch (error) {
+      console.error('Failed to fetch my reports:', error)
+    }
+  }
+
+  fetchMyReports()
+}, [])
 
   const reportsPerPage = 6
 
@@ -188,13 +214,22 @@ function MyReports() {
     setCurrentPage(1)
   }
 
-  const handleDeleteReport = () => {
+  const handleDeleteReport = async () => {
+  try {
+    await api.delete(`/items/${deleteReportId}`)
+
     setReports(previous =>
       previous.filter(report => report.id !== deleteReportId)
     )
+
     setDeleteReportId(null)
     setSelectedReport(null)
+
+  } catch (error) {
+    console.error('Failed to delete report:', error)
+    alert(error.response?.data?.message || 'Failed to delete report. Please try again.')
   }
+}
 
   const clearFilters = () => {
     setSearchTerm('')

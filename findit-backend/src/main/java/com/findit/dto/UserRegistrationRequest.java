@@ -4,12 +4,12 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 public class UserRegistrationRequest {
 	@NotBlank(message = "Name is required")
-	@Size(min = 100, message = "Name must be less than 100 characters")
+	@Size(max = 100, message = "Name must be less than 100 characters")
 	private String name;
 
 	@NotBlank(message = "Email is required")
 	@Email(message = "Please enter a valid email")
-	@Size(min = 250, message = "Email must be less than 250 characters")
+	@Size(max = 250, message = "Email must be less than 250 characters")
 	private String email;
 
 	@NotBlank(message = "Password is required")

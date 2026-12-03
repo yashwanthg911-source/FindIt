@@ -2,6 +2,7 @@ import './ReportItem.css'
 import Navbar from '../components/Navbar'
 import { PackageSearch, PackageCheck } from 'lucide-react'
 import { useState, useRef } from 'react'  
+import api from '../api/axiosConfig'
 function ReportItem() {
   const [reportType, setReportType] = useState('')
   const [selectedImage, setSelectedImage] = useState(null)
@@ -17,7 +18,8 @@ const [itemDescription, setItemDescription] = useState('')
 const [formErrors, setFormErrors] = useState({})
 const [showSuccess, setShowSuccess] = useState(false)
 const [showReview, setShowReview] = useState(false)
-
+const [submitError, setSubmitError] = useState('')
+const [isSubmitting, setIsSubmitting] = useState(false)
 
 const handleImageChange = (e) => {
   const file = e.target.files[0]
@@ -60,6 +62,24 @@ const handleRemoveImage = () => {
     fileInputRef.current.value = ''
   }
 }
+
+const uploadImage = async () => {
+  if (!selectedImage) {
+    return null
+  }
+
+  const formData = new FormData()
+  formData.append('file', selectedImage)
+
+  const response = await api.post('/images/upload', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  })
+
+  return response.data.imageUrl
+}
+
 const isFormReady =
   itemName.trim() !== '' &&
   itemCategory !== '' &&
@@ -111,31 +131,65 @@ const handleSubmit = (e) => {
 setShowSuccess(false)
 
 }
-const handleConfirmSubmit = () => {
-  setShowReview(false)
-  setShowSuccess(true)
 
-  // Reset form fields
-  setItemName('')
-  setItemCategory('')
-  setItemLocation('')
-  setItemDate('')
-  setItemDescription('')
+const handleConfirmSubmit = async () => {
+  setSubmitError('')
+  setIsSubmitting(true)
+  try {
+    // Step 1: Upload image to Cloudinary
+    const imageUrl = await uploadImage()
 
-  // Reset image
-  setSelectedImage(null)
-  setImagePreview('')
-  setImageType('NONE')
-  setImageError('')
+    // Step 2: Prepare item details
+    const itemData = {
+      itemName: itemName,
+      description: itemDescription,
+      location: itemLocation,
+      category: itemCategory.charAt(0) + itemCategory.slice(1).toLowerCase(),
+      reportType: reportType,
+      itemDate: itemDate,
+      color: '',
+      imageUrl: imageUrl
+    }
 
-  // Clear file input
-  if (fileInputRef.current) {
-    fileInputRef.current.value = ''
+    // Step 3: Save item in MySQL through Spring Boot
+    await api.post('/items', itemData)
+
+    // Step 4: Show success after backend confirms
+    setShowReview(false)
+    setShowSuccess(true)
+
+    // Reset form fields
+    setItemName('')
+    setItemCategory('')
+    setItemLocation('')
+    setItemDate('')
+    setItemDescription('')
+
+    // Reset image
+    setSelectedImage(null)
+    setImagePreview('')
+    setImageType('NONE')
+    setImageError('')
+
+    // Clear file input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+
+    // Clear validation errors
+    setFormErrors({})
+
+  } catch (error) {
+    console.error('Report submission failed:', error)
+    setSubmitError(
+      error.response?.data?.message || 'Failed to submit your report. Please try again.'
+    )
   }
-
-  // Clear validation errors
-  setFormErrors({})
+  finally {
+  setIsSubmitting(false)
 }
+}
+
   return (
     <main className="report-page">
 
@@ -237,18 +291,7 @@ const handleConfirmSubmit = () => {
 {reportType && (
   <section className="report-form-section">
 
-    {showSuccess && (
-  <div className="report-success-message">
-    <span className="success-icon">✓</span>
-
-    <div>
-      <h3>Your report is ready!</h3>
-      <p>
-        Your item details have been validated successfully.
-      </p>
-    </div>
-  </div>
-)}
+   
     <div className="report-section-heading">
       <span>STEP 02</span>
 
@@ -539,6 +582,11 @@ const handleConfirmSubmit = () => {
       <h2>Review Your Report</h2>
       <p>Please check your details before confirming.</p>
     </div>
+    {submitError && (
+  <p className="report-error-message">
+    {submitError}
+  </p>
+)}
 <div className="review-details-card">
 
   <div className="review-detail-row">
@@ -603,18 +651,32 @@ const handleConfirmSubmit = () => {
     ← Back to Edit
   </button>
 
-  <button
-    type="button"
-    className="review-confirm-btn"
-    onClick={handleConfirmSubmit}
-  >
-    Confirm Report →
-  </button>
+ <button
+  type="button"
+  className="review-confirm-btn"
+  onClick={handleConfirmSubmit}
+  disabled={isSubmitting}
+>
+  {isSubmitting ? 'Submitting Report...' : 'Confirm Report →'}
+</button>
 
 </div>
   </div>
 )}
+ {showSuccess && (
+  <div className="report-success-message">
+    <span className="success-icon">✓</span>
+
+    <div>
+      <h3>Your report is ready!</h3>
+      <p>
+        Your item details have been validated successfully.
+      </p>
+    </div>
+  </div>
+)}
   </section>
+
 )}
     </main>
   )

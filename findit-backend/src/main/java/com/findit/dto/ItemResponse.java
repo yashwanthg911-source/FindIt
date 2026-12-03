@@ -3,15 +3,19 @@ import java.time.LocalDateTime;
 
 import com.findit.entity.ItemStatus;
 import com.findit.entity.ReportType;
+import java.time.LocalDate;
 public class ItemResponse {
 	private Long id;
 	private String itemName;
 	private String description;
 	private String location;
 	private String color;
+	private String category;
+	private String imageUrl;
 	private ReportType reportType;
 	private ItemStatus status;
 	private LocalDateTime createdAt;
+	private LocalDate itemDate;
 	private Long userId;
 	private String userName;
 	public Long getId() {
@@ -44,6 +48,21 @@ public class ItemResponse {
 	public void setColor(String color) {
 		this.color = color;
 	}
+	public String getCategory() {
+	    return category;
+	}
+
+	public void setCategory(String category) {
+	    this.category = category;
+	}
+
+	public String getImageUrl() {
+	    return imageUrl;
+	}
+
+	public void setImageUrl(String imageUrl) {
+	    this.imageUrl = imageUrl;
+	}
 	public ReportType getReportType() {
 		return reportType;
 	}
@@ -58,6 +77,13 @@ public class ItemResponse {
 	}
 	public LocalDateTime getCreatedAt() {
 		return createdAt;
+	}
+	public LocalDate getItemDate() {
+	    return itemDate;
+	}
+
+	public void setItemDate(LocalDate itemDate) {
+	    this.itemDate = itemDate;
 	}
 	public void setCreatedAt(LocalDateTime createdAt) {
 		this.createdAt = createdAt;

@@ -22,12 +22,15 @@ public class Item {
 	private String description;
 	private String location;
 	private String color;
+	private String category;
+	private String imageUrl;
 	@Enumerated(EnumType.STRING)
 	private ReportType reportType;
 	
 	@Enumerated(EnumType.STRING)
 	private ItemStatus status = ItemStatus.ACTIVE;
 	
+	private java.time.LocalDate itemDate;
 	private LocalDateTime createdAt;
 	
 	@ManyToOne
@@ -75,6 +78,21 @@ public class Item {
 	public void setColor(String color) {
 		this.color = color;
 	}
+	public String getCategory() {
+	    return category;
+	}
+
+	public void setCategory(String category) {
+	    this.category = category;
+	}
+
+	public String getImageUrl() {
+	    return imageUrl;
+	}
+
+	public void setImageUrl(String imageUrl) {
+	    this.imageUrl = imageUrl;
+	}
 	public ReportType getReportType() {
 	    return reportType;
 	}
@@ -93,7 +111,13 @@ public class Item {
 	public void setCreatedAt() {
 	    this.createdAt = LocalDateTime.now();
 	}
-	
+	public java.time.LocalDate getItemDate() {
+	    return itemDate;
+	}
+
+	public void setItemDate(java.time.LocalDate itemDate) {
+	    this.itemDate = itemDate;
+	}
 	public LocalDateTime getCreatedAt() {
 	    return createdAt;
 	}

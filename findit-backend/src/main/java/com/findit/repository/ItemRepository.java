@@ -38,5 +38,21 @@ public interface ItemRepository extends JpaRepository<Item, Long>{
 	        Pageable pageable
 	);
 	
+	@Query("""
+	        SELECT i FROM Item i
+	        WHERE (:itemName IS NULL OR
+	               LOWER(i.itemName) LIKE LOWER(CONCAT('%', :itemName, '%')))
+	        AND (:location IS NULL OR
+	             LOWER(i.location) LIKE LOWER(CONCAT('%', :location, '%')))
+	        AND (:reportType IS NULL OR i.reportType = :reportType)
+	        AND i.category IN :categories
+	        """)
+	Page<Item> searchItemsByCategories(
+	        @Param("itemName") String itemName,
+	        @Param("location") String location,
+	        @Param("reportType") ReportType reportType,
+	        @Param("categories") List<String> categories,
+	        Pageable pageable
+	);
 	List<Item> findByUser_Id(Long userId);
 }

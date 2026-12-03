@@ -2,8 +2,39 @@ import './Login.css'
 import Navbar from '../components/Navbar'
 import { useState } from 'react'
 import { Eye, EyeOff , Package } from 'lucide-react'
+import api from '../api/axiosConfig'
 function Login() {
   const [showPassword, setShowPassword] = useState(false)
+  const [email, setEmail] = useState('')
+const [password, setPassword] = useState('')
+const [error, setError] = useState('')
+const [loading, setLoading] = useState(false)
+
+const handleLogin = async (e) => {
+  e.preventDefault()
+
+  setError('')
+  setLoading(true)
+
+  try {
+    const response = await api.post('/users/login', {
+      email,
+      password
+    })
+
+    localStorage.setItem('token', response.data.token)
+    localStorage.setItem('user', JSON.stringify(response.data.user))
+
+    window.location.href = '/'
+
+  } catch (err) {
+    setError(
+      err.response?.data?.message || 'Invalid email or password'
+    )
+  } finally {
+    setLoading(false)
+  }
+}
  return (
   <div className="login-page">
 
@@ -24,31 +55,35 @@ function Login() {
       lost and found journey.
     </p>
   </div>
-<form className="login-form">
+<form className="login-form" onSubmit={handleLogin}>
 
   <div className="login-input-group">
     <label htmlFor="loginEmail">Email Address</label>
 
-    <input
-      type="email"
-      id="loginEmail"
-      placeholder="Enter your email address"
-      autoComplete="email"
-      required
-    />
+   <input
+  type="email"
+  id="loginEmail"
+  placeholder="Enter your email address"
+  autoComplete="email"
+  value={email}
+  onChange={(e) => setEmail(e.target.value)}
+  required
+/>
   </div>
 <div className="login-input-group">
   <label htmlFor="loginPassword">Password</label>
 
  <div className="password-input-wrapper">
 
-  <input
-    type={showPassword ? 'text' : 'password'}
-    id="loginPassword"
-    placeholder="Enter your password"
-    autoComplete="current-password"
-    required
-  />
+ <input
+  type={showPassword ? 'text' : 'password'}
+  id="loginPassword"
+  placeholder="Enter your password"
+  autoComplete="current-password"
+  value={password}
+  onChange={(e) => setPassword(e.target.value)}
+  required
+/>
 
   <button
     type="button"
@@ -63,9 +98,18 @@ function Login() {
   <a href="#">Forgot password?</a>
 </div>
 </div>
-<button type="submit" className="login-submit-btn">
-  Sign In
-  <span>→</span>
+{error && (
+  <p className="login-error">
+    {error}
+  </p>
+)}
+<button
+  type="submit"
+  className="login-submit-btn"
+  disabled={loading}
+>
+  {loading ? 'Signing In...' : 'Sign In'}
+  {!loading && <span>→</span>}
 </button>
 </form>
 <div className="login-register-link">

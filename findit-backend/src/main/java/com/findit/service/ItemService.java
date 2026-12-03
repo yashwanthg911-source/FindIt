@@ -1,5 +1,6 @@
 package com.findit.service;
-
+import org.springframework.transaction.annotation.Transactional;
+import com.findit.repository.ClaimRepository;
 import com.findit.repository.UserRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -19,12 +20,15 @@ import com.findit.dto.ItemResponse;
 public class ItemService {
 	private final ItemRepository itemRepository;
 	private final UserRepository userRepository;
+	private final ClaimRepository claimRepository;
 	public ItemService(
 	        ItemRepository itemRepository,
-	        UserRepository userRepository) {
+	        UserRepository userRepository,
+	        ClaimRepository claimRepository) {
 
 	    this.itemRepository = itemRepository;
 	    this.userRepository = userRepository;
+	    this.claimRepository = claimRepository;
 	}
 	
 	public ItemResponse saveItem(ItemRequest request, Long userId) {
@@ -35,7 +39,9 @@ public class ItemService {
 	    item.setLocation(request.getLocation());
 	    item.setReportType(request.getReportType());
 	    item.setColor(request.getColor());
-
+	    item.setCategory(request.getCategory());
+	    item.setImageUrl(request.getImageUrl());
+	    item.setItemDate(request.getItemDate());
 	    User user = userRepository.findById(userId)
 	            .orElseThrow(() -> new ResponseStatusException(
 	                    HttpStatus.NOT_FOUND,
@@ -92,17 +98,21 @@ public class ItemService {
 	    item.setLocation(request.getLocation());
 	    item.setColor(request.getColor());
 	    item.setReportType(request.getReportType());
-
+	    item.setCategory(request.getCategory());
+	    item.setImageUrl(request.getImageUrl());
 	    Item updatedItem = itemRepository.save(item);
 
 	    return mapToItemResponse(updatedItem);
 	}
-	public void deleteItem(Long id,Long userId) {
+	@Transactional
+	public void deleteItem(Long id, Long userId) {
+
 	    Item item = itemRepository.findById(id)
 	            .orElseThrow(() -> new ResponseStatusException(
 	                    HttpStatus.NOT_FOUND,
 	                    "Item not found with id: " + id
 	            ));
+
 	    if (item.getUser() == null ||
 	            !item.getUser().getId().equals(userId)) {
 
@@ -111,6 +121,9 @@ public class ItemService {
 	                "You are not allowed to delete this item"
 	        );
 	    }
+
+	    claimRepository.deleteByItem_Id(id);
+
 	    itemRepository.delete(item);
 	}
 	
@@ -221,14 +234,27 @@ public class ItemService {
 	        String itemName,
 	        String location,
 	        ReportType reportType,
+	        List<String> categories,
 	        Pageable pageable) {
 
-	    Page<Item> items = itemRepository.searchItems(
-	            itemName,
-	            location,
-	            reportType,
-	            pageable
-	    );
+	    Page<Item> items;
+
+	    if (categories == null || categories.isEmpty()) {
+	        items = itemRepository.searchItems(
+	                itemName,
+	                location,
+	                reportType,
+	                pageable
+	        );
+	    } else {
+	        items = itemRepository.searchItemsByCategories(
+	                itemName,
+	                location,
+	                reportType,
+	                categories,
+	                pageable
+	        );
+	    }
 
 	    return items.map(this::mapToItemResponse);
 	}
@@ -250,9 +276,12 @@ public class ItemService {
 	    response.setDescription(item.getDescription());
 	    response.setLocation(item.getLocation());
 	    response.setColor(item.getColor());
+	    response.setCategory(item.getCategory());
+	    response.setImageUrl(item.getImageUrl());
 	    response.setReportType(item.getReportType());
 	    response.setStatus(item.getItemStatus());
 	    response.setCreatedAt(item.getCreatedAt());
+	    response.setItemDate(item.getItemDate());
 
 	    if (item.getUser() != null) {
 	        response.setUserId(item.getUser().getId());

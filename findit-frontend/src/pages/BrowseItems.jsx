@@ -3,6 +3,8 @@ import './BrowseItems.css'
 import Navbar from '../components/Navbar'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+
+import api from '../api/axiosConfig'
 import {
   Search,
   Package,
@@ -15,84 +17,61 @@ import {
   X
 } from 'lucide-react'
 
-const items = [
-  {
-    id: 1,
-    name: 'Wireless Headphones',
-    category: 'Electronics',
-    location: 'Central Library',
-    date: 'Today, 10:30 AM',
-    status: 'FOUND',
-    image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=700&q=85'
-  },
-  {
-    id: 2,
-    name: 'Leather Wallet',
-    category: 'Accessories',
-    location: 'College Cafeteria',
-    date: 'Today, 9:15 AM',
-    status: 'LOST',
-    image: 'https://images.unsplash.com/photo-1627123424574-724758594e93?auto=format&fit=crop&w=700&q=85'
-  },
-  {
-    id: 3,
-    name: 'Blue Backpack',
-    category: 'Bags',
-    location: 'Main Building',
-    date: 'Yesterday, 4:20 PM',
-    status: 'FOUND',
-    image: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=700&q=85'
-  },
-  {
-    id: 4,
-    name: 'Smartphone',
-    category: 'Electronics',
-    location: 'Sports Ground',
-    date: 'Yesterday, 2:45 PM',
-    status: 'LOST',
-    image: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=700&q=85'
-  },
-  {
-    id: 5,
-    name: 'Travel Documents',
-    category: 'Documents',
-    location: 'Computer Lab',
-    date: 'Yesterday, 11:30 AM',
-    status: 'FOUND',
-    image: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=700&q=85'
-  },
-  {
-    id: 6,
-    name: 'School Bag',
-    category: 'Bags',
-    location: 'Parking Area',
-    date: 'Yesterday, 10:00 AM',
-    status: 'LOST',
-    image: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=700&q=85'
-  },
-  {
-    id: 7,
-    name: 'Smart Watch',
-    category: 'Electronics',
-    location: 'Library',
-    date: 'Yesterday, 9:00 AM',
-    status: 'FOUND',
-    image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=700&q=85'
-  }
-]
-
 function BrowseItems() {
-  const navigate = useNavigate()
-
+const [items, setItems] = useState([])
+const [loading, setLoading] = useState(true)
+const [error, setError] = useState('')
+const [currentPage, setCurrentPage] = useState(1)
+const [totalPages, setTotalPages] = useState(0)
+const [totalElements, setTotalElements] = useState(0)
   const [searchTerm, setSearchTerm] = useState('')
   const [activeTab, setActiveTab] = useState('ALL')
   const [selectedCategories, setSelectedCategories] = useState([])
   const [location, setLocation] = useState('')
   const [sortOrder, setSortOrder] = useState('LATEST')
   const [selectedItem, setSelectedItem] = useState(null)
-  const [currentPage, setCurrentPage] = useState(1)
+  
+const itemsPerPage = 6
+  useEffect(() => {
+    const fetchItems = async () => {
+        try {
+            setLoading(true)
 
-  const itemsPerPage = 6
+            const response = await api.get('/items', {
+            params: {
+    page: currentPage - 1,
+    size: itemsPerPage,
+    reportType: activeTab === 'ALL' ? null : activeTab,
+    itemName: searchTerm.trim() || null,
+    location: location.trim() || null,
+    sortBy: sortOrder === 'NAME' ? 'itemName' : 'createdAt',
+    direction: sortOrder === 'OLDEST' || sortOrder === 'NAME'
+    ? 'asc'
+    : 'desc',
+    categories: selectedCategories.length === 0
+        ? null
+        : selectedCategories.join(',')
+}
+})
+
+            setItems(response.data.content)
+            setTotalPages(response.data.totalPages)
+            setTotalElements(response.data.totalElements)
+        } catch (error) {
+            console.error('Failed to fetch items:', error)
+            setError('Unable to load items. Please try again.')
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    fetchItems()
+}, [currentPage, activeTab, selectedCategories, searchTerm, location, sortOrder])
+
+
+  const navigate = useNavigate()
+
+
 
   // Close modal when Escape is pressed
   useEffect(() => {
@@ -111,91 +90,37 @@ function BrowseItems() {
     }
   }, [selectedItem])
 
-  // Reset pagination when filters change
-  useEffect(() => {
-    setCurrentPage(1)
-  }, [
-    searchTerm,
-    activeTab,
-    selectedCategories,
-    location,
-    sortOrder
-  ])
 
-  const handleCategoryChange = (category) => {
-    setSelectedCategories((previousCategories) =>
-      previousCategories.includes(category)
-        ? previousCategories.filter((item) => item !== category)
-        : [...previousCategories, category]
-    )
-  }
+ const handleCategoryChange = (category) => {
+  setCurrentPage(1)
+
+  setSelectedCategories((previousCategories) =>
+    previousCategories.includes(category)
+      ? previousCategories.filter((item) => item !== category)
+      : [...previousCategories, category]
+  )
+}
 
   // Navigate to the dedicated Item Details page
-  const handleViewFullDetails = (item) => {
-    const itemForDetailsPage = {
-      ...item,
-      itemName: item.name,
-      reportType: item.status,
-      type: item.status,
-      imageUrl: item.image,
-      description: `This ${item.name.toLowerCase()} was reported ${item.status.toLowerCase()} near ${item.location}. Please review the details and submit a claim if this item belongs to you.`,
-      reporter: 'FindIt Community'
-    }
-
-    navigate(`/items/${item.id}`, {
-      state: {
-        item: itemForDetailsPage
-      }
-    })
+ const handleViewFullDetails = (item) => {
+  const itemForDetailsPage = {
+    ...item,
+    name: item.itemName,
+    type: item.reportType,
+    reporter: item.userName || 'FindIt Community'
   }
 
-  // Search and filter items
-  const filteredItems = items.filter((item) => {
-    const matchesSearch = item.name
-      .toLowerCase()
-      .includes(searchTerm.toLowerCase())
-
-    const matchesLocation = item.location
-      .toLowerCase()
-      .includes(location.toLowerCase())
-
-    const matchesTab =
-      activeTab === 'ALL' || item.status === activeTab
-
-    const matchesCategory =
-      selectedCategories.length === 0 ||
-      selectedCategories.includes(item.category)
-
-    return (
-      matchesSearch &&
-      matchesTab &&
-      matchesCategory &&
-      matchesLocation
-    )
+  navigate(`/items/${item.id}`, {
+    state: {
+      item: itemForDetailsPage
+    }
   })
+}
 
-  // Sorting
-  const sortedItems = [...filteredItems].sort((a, b) => {
-    if (sortOrder === 'LATEST') {
-      return b.id - a.id
-    }
-
-    if (sortOrder === 'OLDEST') {
-      return a.id - b.id
-    }
-
-    if (sortOrder === 'NAME') {
-      return a.name.localeCompare(b.name)
-    }
-
-    return 0
-  })
+ const sortedItems = items
 
   // Pagination
-  const totalPages = Math.ceil(sortedItems.length / itemsPerPage)
-  const startIndex = (currentPage - 1) * itemsPerPage
-  const endIndex = startIndex + itemsPerPage
-  const currentItems = sortedItems.slice(startIndex, endIndex)
+  const currentItems = sortedItems
 
   // Clear all filters
   const handleClearFilters = () => {
@@ -238,7 +163,10 @@ function BrowseItems() {
               type="text"
               placeholder="Search for an item..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => {
+  setSearchTerm(e.target.value)
+  setCurrentPage(1)
+}}
             />
 
             {searchTerm && (
@@ -275,21 +203,30 @@ function BrowseItems() {
         <div className="filter-tabs">
           <button
             className={`filter-tab ${activeTab === 'ALL' ? 'active' : ''}`}
-            onClick={() => setActiveTab('ALL')}
+           onClick={() => {
+  setActiveTab('ALL')
+  setCurrentPage(1)
+}}
           >
             All Items
           </button>
 
           <button
             className={`filter-tab ${activeTab === 'LOST' ? 'active' : ''}`}
-            onClick={() => setActiveTab('LOST')}
+           onClick={() => {
+  setActiveTab('LOST')
+  setCurrentPage(1)
+}}
           >
             Lost Items
           </button>
 
           <button
             className={`filter-tab ${activeTab === 'FOUND' ? 'active' : ''}`}
-            onClick={() => setActiveTab('FOUND')}
+           onClick={() => {
+  setActiveTab('FOUND')
+  setCurrentPage(1)
+}}
           >
             Found Items
           </button>
@@ -367,7 +304,10 @@ function BrowseItems() {
                 type="text"
                 placeholder="Enter location"
                 value={location}
-                onChange={(e) => setLocation(e.target.value)}
+                onChange={(e) => {
+  setLocation(e.target.value)
+  setCurrentPage(1)
+}}
               />
             </div>
           </div>
@@ -379,11 +319,11 @@ function BrowseItems() {
             <div>
               <h2>Recently Reported</h2>
 
-              <p>
-                Showing {sortedItems.length === 0 ? 0 : startIndex + 1}
-                {' – '}
-                {Math.min(endIndex, sortedItems.length)} of {sortedItems.length} items
-              </p>
+            <p>
+  Showing {totalElements === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1}
+  {' – '}
+  {Math.min(currentPage * itemsPerPage, totalElements)} of {totalElements} items
+</p>
             </div>
 
             <div className="sort-button">
@@ -391,7 +331,10 @@ function BrowseItems() {
 
               <select
                 value={sortOrder}
-                onChange={(e) => setSortOrder(e.target.value)}
+               onChange={(e) => {
+  setSortOrder(e.target.value)
+  setCurrentPage(1)
+}}
               >
                 <option value="LATEST">Latest First</option>
                 <option value="OLDEST">Oldest First</option>
@@ -403,21 +346,24 @@ function BrowseItems() {
           </div>
 
           {/* Items Grid */}
+          {loading && <p>Loading items...</p>}
+          {error && <p>{error}</p>}
           <div className="items-grid">
+            
             {currentItems.length > 0 &&
               currentItems.map((item) => (
                 <article className="browse-item-card" key={item.id}>
                   <div className="browse-item-image">
-                    <img src={item.image} alt={item.name} />
+                    <img src={item.imageUrl} alt={item.itemName} />
 
                     <span
                       className={`browse-item-status ${
-                        item.status === 'LOST'
+                        item.reportType === 'LOST'
                           ? 'lost-badge'
                           : 'found-badge'
                       }`}
                     >
-                      {item.status}
+                      {item.reportType}
                     </span>
                   </div>
 
@@ -426,7 +372,7 @@ function BrowseItems() {
                       {item.category}
                     </span>
 
-                    <h3>{item.name}</h3>
+                    <h3>{item.itemName}</h3>
 
                     <div className="browse-item-meta">
                       <span>
@@ -434,7 +380,9 @@ function BrowseItems() {
                         {item.location}
                       </span>
 
-                      <span>{item.date}</span>
+                      <span>{item.createdAt
+                            ? new Date(item.createdAt).toLocaleDateString()
+                            : 'Date unavailable'}</span>
                     </div>
 
                     <button
@@ -450,7 +398,7 @@ function BrowseItems() {
           </div>
 
           {/* Empty State */}
-          {filteredItems.length === 0 && (
+          {!loading && items.length === 0 && (
             <div className="browse-empty-state show">
               <div className="empty-icon">
                 <PackageSearch size={38} />
@@ -526,34 +474,36 @@ function BrowseItems() {
             </button>
 
             <img
-              src={selectedItem.image}
-              alt={selectedItem.name}
+              src={selectedItem.imageUrl}
+              alt={selectedItem.itemName}
               className="modal-item-image"
             />
 
             <div className="modal-item-content">
               <span
                 className={`browse-item-status ${
-                  selectedItem.status === 'LOST'
+                  selectedItem.reportType === 'LOST'
                     ? 'lost-badge'
                     : 'found-badge'
                 }`}
               >
-                {selectedItem.status}
+                {selectedItem.reportType}
               </span>
 
               <span className="browse-item-category">
                 {selectedItem.category}
               </span>
 
-              <h2>{selectedItem.name}</h2>
+              <h2>{selectedItem.itemName}</h2>
 
               <p>
                 <MapPin size={16} />
                 {selectedItem.location}
               </p>
 
-              <span>{selectedItem.date}</span>
+              <span>{selectedItem.createdAt
+                      ? new Date(selectedItem.createdAt).toLocaleDateString()
+                      : 'Date unavailable'}</span>
 
               {/* Open Complete Item Details Page */}
               <button

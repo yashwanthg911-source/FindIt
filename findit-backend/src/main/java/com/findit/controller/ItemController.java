@@ -105,7 +105,7 @@ public class ItemController {
 	    Pageable pageable = PageRequest.of(page, size, sort);
 
 	    return itemService.searchItems(
-	            itemName, location, reportType, pageable);
+	            itemName, location, reportType, null, pageable);
 	}
 	
 	@GetMapping("/api/items/sort")
@@ -113,46 +113,50 @@ public class ItemController {
 	    return itemService.getItemsSortedByDate();
 	}
 	
+
 	@GetMapping("/api/items")
 	public Page<ItemResponse> getAllItems(
+	        @RequestParam(required = false) String itemName,
+	        @RequestParam(required = false) String location,
+	        @RequestParam(required = false) ReportType reportType,
+	        @RequestParam(required = false) List<String> categories,
 	        @RequestParam(defaultValue = "0") int page,
 	        @RequestParam(defaultValue = "10") int size,
-	        @RequestParam(required = false) ReportType reportType,
 	        @RequestParam(defaultValue = "createdAt") String sortBy,
 	        @RequestParam(defaultValue = "desc") String direction) {
 
-		if (!sortBy.equals("createdAt")
-		        && !sortBy.equals("itemName")
-		        && !sortBy.equals("location")) {
+	    if (!sortBy.equals("createdAt")
+	            && !sortBy.equals("itemName")
+	            && !sortBy.equals("location")) {
 
-		    throw new ResponseStatusException(
-		            HttpStatus.BAD_REQUEST,
-		            "Invalid sorting field"
-		    );
-		}
-		if (!direction.equalsIgnoreCase("asc")
-		        && !direction.equalsIgnoreCase("desc")) {
-
-		    throw new ResponseStatusException(
-		            HttpStatus.BAD_REQUEST,
-		            "Invalid sorting direction"
-		    );
-		}
-		Sort sort = direction.equalsIgnoreCase("asc")
-		        ? Sort.by(sortBy).ascending()
-		        : Sort.by(sortBy).descending();
-		
-	    Pageable pageable = PageRequest.of(
-	            page,
-	            size,
-	            sort
-	    );
-
-	    if (reportType == null) {
-	        return itemService.getAllItems(pageable);
+	        throw new ResponseStatusException(
+	                HttpStatus.BAD_REQUEST,
+	                "Invalid sorting field"
+	        );
 	    }
 
-	    return itemService.getItemsByReportType(reportType, pageable);
+	    if (!direction.equalsIgnoreCase("asc")
+	            && !direction.equalsIgnoreCase("desc")) {
+
+	        throw new ResponseStatusException(
+	                HttpStatus.BAD_REQUEST,
+	                "Invalid sorting direction"
+	        );
+	    }
+
+	    Sort sort = direction.equalsIgnoreCase("asc")
+	            ? Sort.by(sortBy).ascending()
+	            : Sort.by(sortBy).descending();
+
+	    Pageable pageable = PageRequest.of(page, size, sort);
+
+	    return itemService.searchItems(
+	            itemName,
+	            location,
+	            reportType,
+	            categories,
+	            pageable
+	    );
 	}
 	
 	@GetMapping("/api/items/my-reports")

@@ -14,7 +14,21 @@ import MyClaims from './pages/MyClaims'
 import ItemDetails from './pages/ItemDetails'
 import ClaimSubmission from './pages/ClaimSubmission'
 import EditReport from './pages/EditReport'
+
+import { useEffect } from 'react';
+import api from './api/axiosConfig';
 function App() {
+
+  useEffect(() => {
+    api.get('/items')
+        .then(response => {
+            console.log('Backend connected successfully!');
+            console.log(response.data);
+        })
+        .catch(error => {
+            console.error('Backend connection failed:', error);
+        });
+}, []);
   return (
     <BrowserRouter>
       <div className="app">

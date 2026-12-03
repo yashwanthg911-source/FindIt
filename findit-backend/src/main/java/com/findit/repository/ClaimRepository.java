@@ -16,4 +16,5 @@ public interface ClaimRepository extends JpaRepository<Claim, Long>{
 	List<Claim> findByUser_Id(Long userId);
 	List<Claim> findByItem_IdAndStatus(
 	        Long itemId, ClaimStatus status);
+	void deleteByItem_Id(Long itemId);
 }
