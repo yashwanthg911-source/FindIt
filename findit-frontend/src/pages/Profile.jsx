@@ -1,18 +1,191 @@
 import './Profile.css'
 import Navbar from '../components/Navbar'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import api from '../api/axiosConfig'
 import { useNavigate } from 'react-router-dom'
+import { Camera, Trash2 } from 'lucide-react'
+
 function Profile() {
 
-  const [isEditing, setIsEditing] = useState(false)
-  const [name, setName] = useState('Yashwanth G.')
-const [email, setEmail] = useState('yashwanth@example.com')
+const [isEditing, setIsEditing] = useState(false)
+const [name, setName] = useState('')
+const [email, setEmail] = useState('')
 const [phone, setPhone] = useState('')
-const navigate = useNavigate()
-const handleSaveProfile = (e) => {
-  e.preventDefault()
+const [role, setRole] = useState('')
+const [createdAt, setCreatedAt] = useState('')
+const [profileImageUrl, setProfileImageUrl] = useState('')
+const [selectedImage, setSelectedImage] = useState(null)
+const [imagePreview, setImagePreview] = useState('')
+const [imageUploading, setImageUploading] = useState(false)
+const [successMessage, setSuccessMessage] = useState('')
+const [errorMessage, setErrorMessage] = useState('')
+const [isImageMenuOpen, setIsImageMenuOpen] = useState(false)
 
-  setIsEditing(false)
+
+useEffect(() => {
+  const fetchProfile = async () => {
+    try {
+      const response = await api.get('/users/me')
+
+      const profile = response.data
+
+      setName(profile.name)
+      setEmail(profile.email)
+      setPhone(profile.phone || '')
+      setRole(profile.role)
+      setCreatedAt(profile.createdAt)
+      setProfileImageUrl(profile.profileImageUrl || '')
+
+    } catch (error) {
+      console.error('Error fetching profile:', error)
+    }
+  }
+
+  fetchProfile()
+}, [])
+useEffect(() => {
+  if (!successMessage) return
+
+  const timer = setTimeout(() => {
+    setSuccessMessage('')
+  }, 4000)
+
+  return () => clearTimeout(timer)
+}, [successMessage])
+
+const openImagePicker = () => {
+  document.getElementById('profile-image-input').click()
+  setIsImageMenuOpen(false)
+}
+
+const handleImageChange = (e) => {
+  const file = e.target.files[0]
+
+  if (!file) return
+
+  setSuccessMessage('')
+  setErrorMessage('')
+
+  if (!file.type.startsWith('image/')) {
+    setErrorMessage('Please select a valid image file')
+    e.target.value = ''
+    return
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    setErrorMessage('Profile picture must be smaller than 5 MB')
+    e.target.value = ''
+    return
+  }
+
+  setSelectedImage(file)
+  setImagePreview(URL.createObjectURL(file))
+}
+
+const handleUploadProfileImage = async () => {
+  if (!selectedImage) {
+    setErrorMessage('Please select an image first')
+    return
+  }
+
+  setSuccessMessage('')
+  setErrorMessage('')
+
+  const formData = new FormData()
+  formData.append('file', selectedImage)
+
+  try {
+    setImageUploading(true)
+
+    const response = await api.post(
+      '/users/me/profile-image',
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      }
+    )
+
+    setProfileImageUrl(response.data.profileImageUrl)
+    setImagePreview('')
+    setSelectedImage(null)
+
+    setSuccessMessage('Profile picture updated successfully!')
+
+  } catch (error) {
+    console.error('Profile image upload failed:', error)
+
+    setErrorMessage(
+      error.response?.data?.message ||
+      'Failed to upload profile picture'
+    )
+  } finally {
+    setImageUploading(false)
+  }
+}
+
+
+const handleRemoveProfileImage = async () => {
+  setSuccessMessage('')
+  setErrorMessage('')
+
+  try {
+    await api.delete('/users/me/profile-image')
+
+    setProfileImageUrl('')
+    setImagePreview('')
+    setSelectedImage(null)
+
+    setSuccessMessage('Profile picture removed successfully!')
+
+  } catch (error) {
+    console.error('Profile picture removal failed:', error)
+
+    setErrorMessage(
+      error.response?.data?.message ||
+      'Failed to remove profile picture'
+    )
+  }
+}
+
+const navigate = useNavigate()
+
+const handleSaveProfile = async (e) => {
+  e.preventDefault()
+setSuccessMessage('')
+setErrorMessage('')
+  try {
+    const response = await api.put('/users/me', {
+      name,
+      email,
+      phone,
+      profileImageUrl
+    })
+
+    const updatedProfile = response.data
+
+    setName(updatedProfile.name)
+    setEmail(updatedProfile.email)
+    setPhone(updatedProfile.phone || '')
+    setRole(updatedProfile.role)
+    setCreatedAt(updatedProfile.createdAt)
+    setProfileImageUrl(updatedProfile.profileImageUrl || '')
+
+    setIsEditing(false)
+
+    setSuccessMessage('Profile updated successfully!')
+setErrorMessage('')
+
+  } catch (error) {
+    console.error('Profile update failed:', error)
+
+    setErrorMessage(
+  error.response?.data?.message ||
+  'Failed to update profile'
+)
+setSuccessMessage('')
+  }
 }
 
   return (
@@ -20,7 +193,17 @@ const handleSaveProfile = (e) => {
       <Navbar />
 
       <main className="profile-container">
+        {successMessage && (
+  <div className="profile-alert success">
+    {successMessage}
+  </div>
+)}
 
+{errorMessage && (
+  <div className="profile-alert error">
+    {errorMessage}
+  </div>
+)}
         <div className="profile-header">
           <span className="profile-eyebrow">MY ACCOUNT</span>
 
@@ -33,14 +216,83 @@ const handleSaveProfile = (e) => {
         </div>
           <section className="profile-overview">
 
-  <div className="profile-avatar">
-    Y
-  </div>
+ <div className="profile-avatar">
+  {imagePreview || profileImageUrl ? (
+    <img
+      src={imagePreview || profileImageUrl}
+      alt="Profile"
+      className="profile-avatar-image"
+    />
+  ) : (
+    name ? name.charAt(0).toUpperCase() : 'Y'
+  )}
 
+ <button
+  type="button"
+  className="profile-camera-button"
+  title="Profile picture options"
+  onClick={() => setIsImageMenuOpen(!isImageMenuOpen)}
+>
+  <Camera size={15} />
+</button>
+
+{isImageMenuOpen && (
+  <div className="profile-image-menu">
+
+<button
+  type="button"
+  onClick={openImagePicker}
+>
+  <Camera size={15} />
+  Change Picture
+</button>
+
+    {profileImageUrl && (
+      <button
+        type="button"
+       onClick={() => {
+  setIsImageMenuOpen(false)
+  handleRemoveProfileImage()
+}}
+      >
+       <Trash2 size={16} />
+        Remove Picture
+      </button>
+    )}
+
+  </div>
+)}
+
+  <input
+    type="file"
+    id="profile-image-input"
+    accept="image/*"
+    onChange={handleImageChange}
+    hidden
+  />
+</div>
+
+{selectedImage && (
+  <button
+    type="button"
+    className="profile-upload-button"
+    onClick={handleUploadProfileImage}
+    disabled={imageUploading}
+  >
+    {imageUploading ? 'Uploading...' : 'Upload Picture'}
+  </button>
+)}
   <div className="profile-user-info">
    <h2>{name}</h2>
-    <p>FindIt Member</p>
-    <span>Member since 2026</span>
+   <p>{role || 'FindIt Member'}</p>
+
+<span>
+  Member since {
+    createdAt
+      ? new Date(createdAt).getFullYear()
+      : '...'
+  }
+</span>
   </div>
 
   <button
@@ -78,10 +330,12 @@ const handleSaveProfile = (e) => {
      <h3>{phone || 'Not added yet'}</h3>
     </div>
 
-    <div className="profile-detail-item">
-      <span>Account Type</span>
-      <h3>Standard Member</h3>
-    </div>
+   <div className="profile-detail-item">
+  <span>Account Type</span>
+  <h3>
+    {role === 'ADMIN' ? 'Administrator' : 'Standard Member'}
+  </h3>
+</div>
 
     </div>
 )}

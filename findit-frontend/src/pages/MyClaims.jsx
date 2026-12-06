@@ -1,6 +1,6 @@
-
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import api from '../api/axiosConfig'
 import {
   Search,
   X,
@@ -164,7 +164,17 @@ const statusConfig = {
 }
 
 function formatDate(date) {
-  return new Date(`${date}T00:00:00`).toLocaleDateString('en-IN', {
+  if (!date) {
+    return 'Date unavailable'
+  }
+
+  const formattedDate = new Date(date)
+
+  if (Number.isNaN(formattedDate.getTime())) {
+    return 'Date unavailable'
+  }
+
+  return formattedDate.toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -181,18 +191,46 @@ function MyClaims() {
   const [currentPage, setCurrentPage] = useState(1)
   const [selectedClaim, setSelectedClaim] = useState(null)
   const [claimToWithdraw, setClaimToWithdraw] = useState(null)
-
   const itemsPerPage = 6
 
-  const stats = useMemo(
-    () => ({
-      total: claims.length,
-      pending: claims.filter((claim) => claim.status === 'PENDING').length,
-      approved: claims.filter((claim) => claim.status === 'APPROVED').length,
-      rejected: claims.filter((claim) => claim.status === 'REJECTED').length,
-    }),
-    [claims]
-  )
+  useEffect(() => {
+  const fetchMyClaims = async () => {
+    try {
+      const response = await api.get('/claims/my-claims');
+
+     const mappedClaims = response.data.map((claim) => ({
+  id: claim.id,
+  itemName: claim.itemName,
+  category: claim.category || 'Others',
+  location: claim.location || 'Location unavailable',
+  claimDate: claim.createdAt,
+  itemDate: claim.itemDate || '',
+  status: claim.status,
+ image: claim.imageUrl || null,
+  description: claim.verificationDetails || '',
+  proof: claim.verificationDetails || '',
+  reference: `CLM-${String(claim.id).padStart(6, '0')}`,
+}));
+
+setClaims(mappedClaims);
+    } catch (error) {
+      console.error('Failed to fetch claims:', error);
+    }
+  };
+
+  fetchMyClaims();
+}, []);
+
+ const stats = useMemo(
+  () => ({
+    total: claims.length,
+    pending: claims.filter((claim) => claim.status === 'PENDING').length,
+    approved: claims.filter((claim) => claim.status === 'APPROVED').length,
+    rejected: claims.filter((claim) => claim.status === 'REJECTED').length,
+    withdrawn: claims.filter((claim) => claim.status === 'WITHDRAWN').length,
+  }),
+  [claims]
+)
 
   const filteredClaims = useMemo(() => {
     let result = [...claims]
@@ -244,18 +282,37 @@ function MyClaims() {
     setCurrentPage(1)
   }
 
-  const handleWithdraw = () => {
+ const handleWithdraw = async () => {
+  try {
+    await api.patch(`/claims/${claimToWithdraw}/withdraw`);
+
     setClaims((previousClaims) =>
       previousClaims.map((claim) =>
         claim.id === claimToWithdraw
           ? { ...claim, status: 'WITHDRAWN' }
           : claim
       )
-    )
+    );
 
-    setClaimToWithdraw(null)
-    setSelectedClaim(null)
+ // Close only the withdrawal confirmation modal
+setClaimToWithdraw(null);
+
+// Keep the claim details modal open and update its status
+setSelectedClaim((previousClaim) =>
+  previousClaim
+    ? { ...previousClaim, status: 'WITHDRAWN' }
+    : previousClaim
+);
+  
+  } catch (error) {
+    console.error('Failed to withdraw claim:', error);
+
+    alert(
+      error.response?.data?.message ||
+      'Unable to withdraw claim. Please try again.'
+    );
   }
+};
 
   const clearFilters = () => {
     setSearch('')
@@ -328,7 +385,7 @@ function MyClaims() {
               <Clock size={21} />
             </div>
             <div>
-              <span>Pending</span>
+              <span>Under Review</span>
               <strong>{stats.pending}</strong>
             </div>
           </div>
@@ -352,6 +409,16 @@ function MyClaims() {
               <strong>{stats.rejected}</strong>
             </div>
           </div>
+
+          <div className="claim-stat-card">
+  <div className="claim-stat-icon withdrawn">
+    <XCircle size={21} />
+  </div>
+  <div>
+    <span>Withdrawn</span>
+    <strong>{stats.withdrawn}</strong>
+  </div>
+</div>
         </section>
 
         <section className="claims-content">
@@ -686,12 +753,17 @@ function MyClaims() {
                 </div>
               )}
 
-              {selectedClaim.status === 'WITHDRAWN' && (
-                <div className="claim-review-notice">
-                  <AlertCircle size={18} />
-                  <p>You have withdrawn this claim.</p>
-                </div>
-              )}
+             {selectedClaim.status === 'WITHDRAWN' && (
+  <div className="claim-review-notice success">
+    <CheckCircle size={20} />
+    <p>
+      <strong>Claim withdrawn successfully!</strong>
+      <br />
+      Your claim has been withdrawn. You can close this window
+      whenever you're ready.
+    </p>
+  </div>
+)}
             </div>
 
             <div className="claim-modal-footer">

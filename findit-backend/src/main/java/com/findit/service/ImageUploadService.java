@@ -28,4 +28,14 @@ public class ImageUploadService {
 
         return uploadResult.get("secure_url").toString();
     }
+    
+    public String uploadProfileImage(MultipartFile file) throws IOException {
+
+        Map uploadResult = cloudinary.uploader().upload(
+                file.getBytes(),
+                ObjectUtils.asMap("folder", "findit-profiles")
+        );
+
+        return uploadResult.get("secure_url").toString();
+    }
 }

@@ -12,7 +12,8 @@ import com.findit.dto.UserRegistrationRequest;
 import com.findit.dto.UserResponse;
 import com.findit.entity.User;
 import com.findit.repository.UserRepository;
-
+import com.findit.dto.UserProfileResponse;
+import com.findit.dto.UserProfileUpdateRequest;
 @Service
 public class UserService {
 
@@ -94,5 +95,76 @@ public class UserService {
 	
 	public List<User> getAllUsers() {
 	    return userRepository.findAll();
+	}
+	public UserProfileResponse getMyProfile(Long userId) {
+
+	    User user = userRepository.findById(userId)
+	            .orElseThrow(() -> new ResponseStatusException(
+	                    HttpStatus.NOT_FOUND,
+	                    "User not found"
+	            ));
+
+	    return mapToProfileResponse(user);
+	}
+	public UserProfileResponse updateMyProfile(
+	        Long userId,
+	        UserProfileUpdateRequest request) {
+
+	    User user = userRepository.findById(userId)
+	            .orElseThrow(() -> new ResponseStatusException(
+	                    HttpStatus.NOT_FOUND,
+	                    "User not found"
+	            ));
+
+	    // Check whether the email belongs to another user
+	    if (userRepository.existsByEmailAndIdNot(
+	            request.getEmail(), userId)) {
+
+	        throw new ResponseStatusException(
+	                HttpStatus.CONFLICT,
+	                "Email is already registered"
+	        );
+	    }
+
+	    // Update profile details
+	    user.setName(request.getName());
+	    user.setEmail(request.getEmail());
+	    user.setPhone(request.getPhone());
+	    user.setProfileImageUrl(request.getProfileImageUrl());
+	    
+	    User updatedUser = userRepository.save(user);
+
+	    return mapToProfileResponse(updatedUser);
+	}
+	
+	public UserProfileResponse updateProfileImage(
+	        Long userId,
+	        String profileImageUrl) {
+
+	    User user = userRepository.findById(userId)
+	            .orElseThrow(() -> new ResponseStatusException(
+	                    HttpStatus.NOT_FOUND,
+	                    "User not found"
+	            ));
+
+	    user.setProfileImageUrl(profileImageUrl);
+
+	    User updatedUser = userRepository.save(user);
+
+	    return mapToProfileResponse(updatedUser);
+	}
+	private UserProfileResponse mapToProfileResponse(User user) {
+
+	    UserProfileResponse response = new UserProfileResponse();
+
+	    response.setId(user.getId());
+	    response.setName(user.getName());
+	    response.setEmail(user.getEmail());
+	    response.setPhone(user.getPhone());
+	    response.setProfileImageUrl(user.getProfileImageUrl());
+	    response.setRole(user.getRole().name());
+	    response.setCreatedAt(user.getCreatedAt());
+
+	    return response;
 	}
 }

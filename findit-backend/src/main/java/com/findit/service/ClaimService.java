@@ -118,6 +118,10 @@ public class ClaimService {
 	                    response.setId(claim.getId());
 	                    response.setItemId(claim.getItem().getId());
 	                    response.setItemName(claim.getItem().getItemName());
+	                    response.setCategory(claim.getItem().getCategory());
+	                    response.setLocation(claim.getItem().getLocation());
+	                    response.setImageUrl(claim.getItem().getImageUrl());
+	                    response.setItemDate(claim.getItem().getItemDate());
 	                    response.setUserId(claim.getUser().getId());
 	                    response.setUserName(claim.getUser().getName());
 	                    response.setVerificationDetails(claim.getVerificationDetails());
@@ -157,6 +161,10 @@ public class ClaimService {
 	                    response.setId(claim.getId());
 	                    response.setItemId(claim.getItem().getId());
 	                    response.setItemName(claim.getItem().getItemName());
+	                    response.setCategory(claim.getItem().getCategory());
+	                    response.setLocation(claim.getItem().getLocation());
+	                    response.setImageUrl(claim.getItem().getImageUrl());
+	                    response.setItemDate(claim.getItem().getItemDate());
 	                    response.setUserId(claim.getUser().getId());
 	                    response.setUserName(claim.getUser().getName());
 	                    response.setVerificationDetails(claim.getVerificationDetails());
@@ -217,6 +225,31 @@ public class ClaimService {
 	    	    claim.setStatus(ClaimStatus.REJECTED);
 	    	}
 	    	return mapToClaimResponse(claim);
+	    }
+	    @Transactional
+	    public ClaimResponse withdrawClaim(Long claimId, Long userId) {
+
+	        Claim claim = claimRepository.findById(claimId)
+	                .orElseThrow(() -> new ResponseStatusException(
+	                        HttpStatus.NOT_FOUND, "Claim not found"));
+
+	        if (claim.getUser() == null ||
+	                !claim.getUser().getId().equals(userId)) {
+
+	            throw new ResponseStatusException(
+	                    HttpStatus.FORBIDDEN,
+	                    "You can only withdraw your own claims");
+	        }
+
+	        if (claim.getStatus() != ClaimStatus.PENDING) {
+	            throw new ResponseStatusException(
+	                    HttpStatus.CONFLICT,
+	                    "Only pending claims can be withdrawn");
+	        }
+
+	        claim.setStatus(ClaimStatus.WITHDRAWN);
+
+	        return mapToClaimResponse(claim);
 	    }
 	    private ClaimResponse mapToClaimResponse(Claim claim) {
 

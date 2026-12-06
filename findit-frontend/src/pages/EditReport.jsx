@@ -1,6 +1,7 @@
 
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import api from '../api/axiosConfig'
 import {
   ArrowLeft,
   Package,
@@ -40,6 +41,8 @@ function EditReport() {
   const [error, setError] = useState('')
   const [reviewing, setReviewing] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+const [saveError, setSaveError] = useState('')
 
   const categories = [
     'Electronics',
@@ -98,6 +101,21 @@ function EditReport() {
     reader.readAsDataURL(file)
   }
 
+  const uploadImage = async () => {
+  if (!imageFile) return null
+
+  const formData = new FormData()
+  formData.append('file', imageFile)
+
+  const response = await api.post('/images/upload', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  })
+
+  return response.data.imageUrl
+}
+
   const handleRemoveImage = () => {
     setImagePreview('')
     setImageFile(null)
@@ -137,12 +155,41 @@ function EditReport() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const handleConfirmSave = () => {
-    // Frontend demonstration only.
-    // Backend update API integration will be added later.
-    setSaved(true)
-    setReviewing(false)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+  const handleConfirmSave = async () => {
+    setSaving(true)
+    setSaveError('')
+    try {
+    const imageUrl = removeImage
+  ? null
+  : imageFile
+    ? await uploadImage()
+    : report.imageUrl || report.image || null
+
+    const updatedReport = {
+  itemName: formData.itemName,
+  description: formData.description,
+  location: formData.location,
+  category: formData.category,
+  reportType: formData.reportType,
+  itemDate: formData.date,
+  color: report.color || '',
+  imageUrl: imageUrl
+}
+
+  await api.put(`/items/${report.id}`, updatedReport)
+  setSaved(true)
+setReviewing(false)
+window.scrollTo({ top: 0, behavior: 'smooth' })
+   } catch (error) {
+  console.error('Failed to update report:', error)
+
+  setSaveError(
+    error.response?.data?.message ||
+    'Failed to update your report. Please try again.'
+  )
+} finally {
+  setSaving(false)
+}
   }
 
   if (!report) {
@@ -186,8 +233,7 @@ function EditReport() {
             <h1>Your changes are ready!</h1>
             <p>
               Your updated details for <strong>{formData.itemName}</strong>
-              {' '}have been confirmed in this frontend demo.
-              Backend saving will be connected later.
+{' '}have been successfully saved to FindIt.
             </p>
             <button
               className="edit-report-primary-btn"
@@ -247,7 +293,12 @@ function EditReport() {
                   REVIEW
                 </span>
               </div>
-
+            {saveError && (
+  <div className="edit-report-error">
+    <AlertCircle size={18} />
+    {saveError}
+  </div>
+)}
               {imagePreview && (
                 <img
                   src={imagePreview}
@@ -293,9 +344,10 @@ function EditReport() {
                   type="button"
                   className="edit-report-primary-btn"
                   onClick={handleConfirmSave}
+                  disabled={saving}
                 >
                   <CheckCircle2 size={18} />
-                  Confirm Changes
+                  {saving ? 'Saving Changes...' : 'Confirm Changes'}
                 </button>
               </div>
             </section>

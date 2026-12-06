@@ -89,4 +89,16 @@ public class ClaimController {
 
         return ResponseEntity.ok(response);
     }
+    @PatchMapping("/api/claims/{claimId}/withdraw")
+    public ResponseEntity<ClaimResponse> withdrawClaim(
+            @PathVariable Long claimId,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        Long userId = Long.valueOf(jwt.getSubject());
+
+        ClaimResponse response =
+                claimService.withdrawClaim(claimId, userId);
+
+        return ResponseEntity.ok(response);
+    }
 }

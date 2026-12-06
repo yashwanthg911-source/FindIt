@@ -19,6 +19,8 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
     
+    private String phone;
+    private String profileImageUrl;
     @JsonIgnore
     @Column(nullable = false)
     private String password;
@@ -57,6 +59,20 @@ public class User {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+    public String getProfileImageUrl() {
+        return profileImageUrl;
+    }
+
+    public void setProfileImageUrl(String profileImageUrl) {
+        this.profileImageUrl = profileImageUrl;
     }
 
     public String getPassword() {

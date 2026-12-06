@@ -1,5 +1,5 @@
 package com.findit.dto;
-
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import com.findit.entity.ClaimStatus;
@@ -8,6 +8,10 @@ public class ClaimResponse {
 	private Long id;
 	private Long itemId;
 	private String itemName;
+	private String category;
+	private String location;
+	private String imageUrl;
+	private LocalDate itemDate;
 	private Long userId;
 	private String userName;
 	private String verificationDetails;
@@ -60,5 +64,36 @@ public class ClaimResponse {
 	}
 	public void setCreatedAt(LocalDateTime createdAt) {
 		this.createdAt = createdAt;
+	}
+	public String getCategory() {
+	    return category;
+	}
+
+	public void setCategory(String category) {
+	    this.category = category;
+	}
+
+	public String getLocation() {
+	    return location;
+	}
+
+	public void setLocation(String location) {
+	    this.location = location;
+	}
+
+	public String getImageUrl() {
+	    return imageUrl;
+	}
+
+	public void setImageUrl(String imageUrl) {
+	    this.imageUrl = imageUrl;
+	}
+
+	public LocalDate getItemDate() {
+	    return itemDate;
+	}
+
+	public void setItemDate(LocalDate itemDate) {
+	    this.itemDate = itemDate;
 	}
 }
