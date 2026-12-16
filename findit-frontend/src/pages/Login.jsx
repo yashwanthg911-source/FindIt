@@ -1,8 +1,9 @@
 import './Login.css'
 import Navbar from '../components/Navbar'
 import { useState } from 'react'
-import { Eye, EyeOff , Package } from 'lucide-react'
+import { Eye, EyeOff, Package, CircleAlert } from 'lucide-react'
 import api from '../api/axiosConfig'
+
 function Login() {
   const [showPassword, setShowPassword] = useState(false)
   const [email, setEmail] = useState('')
@@ -25,7 +26,7 @@ const handleLogin = async (e) => {
     localStorage.setItem('token', response.data.token)
     localStorage.setItem('user', JSON.stringify(response.data.user))
 
-    window.location.href = '/'
+   window.location.href = '/?loginSuccess=true'
 
   } catch (err) {
     setError(
@@ -95,13 +96,14 @@ const handleLogin = async (e) => {
 
 </div>
 <div className="forgot-password">
-  <a href="#">Forgot password?</a>
+<a href="/forgot-password">Forgot password?</a>
 </div>
 </div>
 {error && (
-  <p className="login-error">
-    {error}
-  </p>
+  <div className="login-error">
+    <CircleAlert size={19} />
+    <span>{error}</span>
+  </div>
 )}
 <button
   type="submit"

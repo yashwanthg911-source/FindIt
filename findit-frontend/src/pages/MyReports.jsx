@@ -17,6 +17,7 @@ import {
   SlidersHorizontal,
   X,
   AlertCircle,
+  Users,
   CheckCircle2,
   Clock,
   XCircle,
@@ -114,7 +115,24 @@ function MyReports() {
   const [sortOrder, setSortOrder] = useState('NEWEST')
   const [currentPage, setCurrentPage] = useState(1)
   const [selectedReport, setSelectedReport] = useState(null)
+  const [itemClaims, setItemClaims] = useState([])
+  const [claimsReport, setClaimsReport] = useState(null)
   const [deleteReportId, setDeleteReportId] = useState(null)
+
+  const handleViewClaims = async (report) => {
+  try {
+    const response = await api.get(
+      `/items/${report.id}/claims`
+    )
+
+    setItemClaims(response.data)
+    setClaimsReport(report)
+
+  } catch (error) {
+    console.error('Failed to fetch claims:', error)
+    alert('Unable to load claims. Please try again.')
+  }
+}
 
   useEffect(() => {
   const fetchMyReports = async () => {
@@ -213,7 +231,42 @@ setReports(mappedReports)
     setter(value)
     setCurrentPage(1)
   }
+const handleApproveClaim = async (claimId) => {
+  try {
+    await api.patch(`/claims/${claimId}/approve`)
 
+    // Refresh claims after approval
+    await handleViewClaims(claimsReport)
+
+    alert('Claim approved successfully!')
+
+  } catch (error) {
+    console.error('Failed to approve claim:', error)
+
+    alert(
+      error.response?.data?.message ||
+      'Unable to approve claim. Please try again.'
+    )
+  }
+}
+const handleRejectClaim = async (claimId) => {
+  try {
+    await api.patch(`/claims/${claimId}/reject`)
+
+    // Refresh claims after rejection
+    await handleViewClaims(claimsReport)
+
+    alert('Claim rejected successfully!')
+
+  } catch (error) {
+    console.error('Failed to reject claim:', error)
+
+    alert(
+      error.response?.data?.message ||
+      'Unable to reject claim. Please try again.'
+    )
+  }
+}
   const handleDeleteReport = async () => {
   try {
     await api.delete(`/items/${deleteReportId}`)
@@ -400,11 +453,15 @@ setReports(mappedReports)
                   <article className="my-report-card" key={report.id}>
 
                     <div className="my-report-image-wrapper">
-                      <img
-                        src={report.image}
-                        alt={report.name}
-                        className="my-report-image"
-                      />
+                     <img
+  src={report.image || '/placeholder.png'}
+  alt={report.name}
+  className="my-report-image"
+  onError={e => {
+    e.currentTarget.onerror = null
+    e.currentTarget.src = '/placeholder.png'
+  }}
+/>
 
                       <span className={`my-report-type ${report.type.toLowerCase()}`}>
                         {report.type}
@@ -442,7 +499,15 @@ setReports(mappedReports)
                           <Eye size={16} />
                           View Details
                         </button>
-
+                        {report.type === 'FOUND' && (
+  <button
+    className="my-report-claims-btn"
+   onClick={() => navigate(`/my-reports/${report.id}/claims`)}
+  >
+    <Users size={16} />
+    View Claims
+  </button>
+)}
                         <button
                           className="my-report-edit-btn"
                           onClick={() => navigate('/edit-report', {
@@ -545,10 +610,14 @@ setReports(mappedReports)
               <X size={20} />
             </button>
 
-            <img
-              src={selectedReport.image}
-              alt={selectedReport.name}
-            />
+           <img
+  src={selectedReport.image || '/placeholder.png'}
+  alt={selectedReport.name}
+  onError={e => {
+    e.currentTarget.onerror = null
+    e.currentTarget.src = '/placeholder.png'
+  }}
+/>
 
             <div className="my-report-modal-content">
               <div className="my-report-modal-badges">
@@ -589,6 +658,103 @@ setReports(mappedReports)
         </div>
       )}
 
+      {/* View Claims Modal */}
+      {claimsReport && (
+        <div
+          className="my-report-modal-overlay"
+          onClick={() => {
+            setClaimsReport(null)
+            setItemClaims([])
+          }}
+        >
+          <div
+            className="my-report-modal"
+            onClick={e => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+          >
+            <button
+              className="my-report-modal-close"
+              onClick={() => {
+                setClaimsReport(null)
+                setItemClaims([])
+              }}
+              aria-label="Close claims"
+            >
+              <X size={20} />
+            </button>
+
+            <div className="my-report-modal-content">
+              <span className="my-report-modal-category">
+                FOUND ITEM
+              </span>
+
+              <h2>Claims for {claimsReport.name}</h2>
+
+              {itemClaims.length === 0 ? (
+  <p>No claims have been submitted for this item yet.</p>
+) : (
+  <div>
+    {itemClaims.map(claim => (
+  <div className="claim-review-card" key={claim.id}>
+
+    <div className="claim-review-header">
+      <h3>{claim.userName}</h3>
+
+      <span className={`claim-review-status ${claim.status.toLowerCase()}`}>
+        {claim.status}
+      </span>
+    </div>
+
+    <div className="claim-review-details">
+      <p>
+        <strong>Lost Date:</strong> {claim.lostDate}
+      </p>
+
+      <p>
+        <strong>Identifying Details:</strong>
+        {claim.identifyingDetails}
+      </p>
+
+      <p>
+        <strong>Additional Message:</strong>
+        {claim.additionalMessage || 'No additional message'}
+      </p>
+    </div>
+
+    {claim.attachmentUrl && (
+      <p className="claim-review-attachment">
+        <strong>Attachment:</strong>{' '}
+        <a href={claim.attachmentUrl} target="_blank" rel="noopener noreferrer">
+          View Attachment
+        </a>
+      </p>
+    )}
+
+    {claim.status === 'PENDING' && (
+      <div className="claim-review-actions">
+        <button onClick={() => handleApproveClaim(claim.id)}>
+          <CheckCircle2 size={16} />
+          Accept
+        </button>
+
+        <button onClick={() => handleRejectClaim(claim.id)}>
+          <XCircle size={16} />
+          Reject
+        </button>
+      </div>
+    )}
+
+  </div>
+))}
+  </div>
+)}
+            </div>
+          </div>
+        </div>
+      )}
+
+    
       {/* Delete Confirmation Modal */}
       {deleteReportId !== null && (
         <div

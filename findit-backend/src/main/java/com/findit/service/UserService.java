@@ -35,18 +35,18 @@ public class UserService {
 	    return userRepository.existsByEmail(email);
 	}
 	
-	public UserResponse registerUser(UserRegistrationRequest request) {
+	public LoginResponse registerUser(UserRegistrationRequest request) {
 
 	    User user = new User();
 
 	    user.setName(request.getName());
 	    user.setEmail(request.getEmail());
-	    user.setPassword(
-	            passwordEncoder.encode(request.getPassword())
-	    );
-
-	    User savedUser =  userRepository.save(user);
+	    user.setPhone(request.getPhone());
+	    user.setPassword(passwordEncoder.encode(request.getPassword()));
 	   
+	    
+	    User savedUser =  userRepository.save(user);
+	    String token = jwtService.generateToken(savedUser);
 	    UserResponse response = new UserResponse();
 	    
 	    response.setId(savedUser.getId());
@@ -54,7 +54,13 @@ public class UserService {
 	    response.setEmail(savedUser.getEmail());
 	    response.setRole(savedUser.getRole());
 	    
-	    return response;
+	    
+	    LoginResponse loginResponse = new LoginResponse();
+
+	    loginResponse.setUser(response);
+	    loginResponse.setToken(token);
+
+	    return loginResponse;
 	}
 	
 	public LoginResponse loginUser(UserLoginRequest request) {

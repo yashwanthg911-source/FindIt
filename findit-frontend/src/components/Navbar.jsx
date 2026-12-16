@@ -1,5 +1,7 @@
 
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
+
 import {
   MapPin,
   Search,
@@ -8,22 +10,43 @@ import {
   LogIn,
   UserRoundPlus,
   Menu,
-  X
+  X,
+  UserRound,
+  ChevronDown,
+  User,
+  FileText,
+  ClipboardList,
+  LogOut
 } from 'lucide-react'
 
 import './Navbar.css'
 
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [user, setUser] = useState(
+  JSON.parse(localStorage.getItem('user'))
+)
+const [profileOpen, setProfileOpen] = useState(false)
+  const closeMenu = () => setMenuOpen(false)
 
+ const handleLogout = () => {
+  localStorage.removeItem('token')
+  localStorage.removeItem('user')
+
+  setUser(null)
+  setProfileOpen(false)
+  closeMenu()
+
+  window.location.href = '/?logoutSuccess=true'
+}
   return (
     <header className="navbar">
 
       {/* Logo */}
-      <a href="#home" className="navbar-logo">
+      <Link to="/" className="navbar-logo" onClick={closeMenu}>
         <MapPin size={42} strokeWidth={3} />
         <span>FindIt.</span>
-      </a>
+      </Link>
 
       {/* Mobile Menu Button */}
       <button
@@ -37,35 +60,85 @@ function Navbar() {
       {/* Navigation */}
       <nav className={`navbar-links ${menuOpen ? 'active' : ''}`}>
 
-        <a href="#home" className="nav-link active">
+        <Link to="/" className="nav-link active" onClick={closeMenu}>
           <House size={21} />
           <span>Home</span>
-        </a>
+        </Link>
 
-        <a href="#explore" className="nav-link">
+        <Link to="/items" className="nav-link" onClick={closeMenu}>
           <Search size={22} />
           <span>Explore Items</span>
-        </a>
+        </Link>
 
-        <a href="#report" className="nav-link">
+        <Link to="/report" className="nav-link" onClick={closeMenu}>
           <PencilLine size={22} />
           <span>Report Item</span>
-        </a>
+        </Link>
 
-        <div className="navbar-auth">
+       <div className="navbar-auth">
 
-          <a href="#login" className="login-btn">
-            <LogIn size={21} />
-            <span>Login</span>
-          </a>
+  {user ? (
+    <>
+      <button
+        className="profile-btn"
+        onClick={() => setProfileOpen(!profileOpen)}
+      >
+        <UserRound size={21} />
+        <span>My Account</span>
+        <ChevronDown size={16} />
+      </button>
 
-          <a href="#register" className="register-btn">
-            <UserRoundPlus size={21} />
-            <span>Register</span>
-          </a>
+      {profileOpen && (
+        <div className="profile-dropdown">
+
+          <Link to="/profile" onClick={() => {
+            setProfileOpen(false)
+            closeMenu()
+          }}>
+            <User size={18} />
+            My Profile
+          </Link>
+
+          <Link to="/my-reports" onClick={() => {
+            setProfileOpen(false)
+            closeMenu()
+          }}>
+            <FileText size={18} />
+            My Reports
+          </Link>
+
+          <Link to="/my-claims" onClick={() => {
+            setProfileOpen(false)
+            closeMenu()
+          }}>
+            <ClipboardList size={18} />
+            My Claims
+          </Link>
+
+          <button onClick={handleLogout}>
+            <LogOut size={18} />
+            Logout
+          </button>
 
         </div>
+      )}
+    </>
+  ) : (
+    <>
+      <Link to="/login" className="login-btn" onClick={closeMenu}>
+        <LogIn size={21} />
+        <span>Login</span>
+      </Link>
 
+      <Link to="/register" className="register-btn" onClick={closeMenu}>
+        <UserRoundPlus size={21} />
+        <span>Register</span>
+      </Link>
+    </>
+  )}
+
+</div>
+  
       </nav>
 
     </header>

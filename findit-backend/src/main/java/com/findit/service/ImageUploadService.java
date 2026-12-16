@@ -38,4 +38,18 @@ public class ImageUploadService {
 
         return uploadResult.get("secure_url").toString();
     }
+
+public String uploadClaimAttachment(MultipartFile file) throws IOException {
+
+    Map uploadResult = cloudinary.uploader().upload(
+            file.getBytes(),
+            ObjectUtils.asMap(
+                    "folder", "findit-claim-attachments",
+                    "resource_type", "auto"
+            )
+    );
+
+    return uploadResult.get("secure_url").toString();
+}
+
 }

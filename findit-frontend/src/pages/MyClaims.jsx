@@ -191,6 +191,15 @@ function MyClaims() {
   const [currentPage, setCurrentPage] = useState(1)
   const [selectedClaim, setSelectedClaim] = useState(null)
   const [claimToWithdraw, setClaimToWithdraw] = useState(null)
+  const [connectedProfile, setConnectedProfile] = useState(null)
+const [profileLoading, setProfileLoading] = useState(false)
+const [showConnectedProfile, setShowConnectedProfile] = useState(false)
+const [phoneActionLoading, setPhoneActionLoading] = useState(false)
+const [connectedClaimId, setConnectedClaimId] = useState(null)
+const [notification, setNotification] = useState({
+  type: '',
+  message: ''
+})
   const itemsPerPage = 6
 
   useEffect(() => {
@@ -198,7 +207,8 @@ function MyClaims() {
     try {
       const response = await api.get('/claims/my-claims');
 
-     const mappedClaims = response.data.map((claim) => ({
+   
+const mappedClaims = response.data.map((claim) => ({
   id: claim.id,
   itemName: claim.itemName,
   category: claim.category || 'Others',
@@ -206,11 +216,16 @@ function MyClaims() {
   claimDate: claim.createdAt,
   itemDate: claim.itemDate || '',
   status: claim.status,
- image: claim.imageUrl || null,
-  description: claim.verificationDetails || '',
-  proof: claim.verificationDetails || '',
+  image: claim.imageUrl || null,
+
+  lostDate: claim.lostDate || '',
+  identifyingDetails: claim.identifyingDetails || '',
+  additionalMessage: claim.additionalMessage || '',
+  attachmentUrl: claim.attachmentUrl || null,
+
   reference: `CLM-${String(claim.id).padStart(6, '0')}`,
 }));
+
 
 setClaims(mappedClaims);
     } catch (error) {
@@ -307,10 +322,12 @@ setSelectedClaim((previousClaim) =>
   } catch (error) {
     console.error('Failed to withdraw claim:', error);
 
-    alert(
-      error.response?.data?.message ||
-      'Unable to withdraw claim. Please try again.'
-    );
+    setNotification({
+  type: 'error',
+  message:
+    error.response?.data?.message ||
+    'Unable to withdraw claim. Please try again.'
+})
   }
 };
 
@@ -321,11 +338,148 @@ setSelectedClaim((previousClaim) =>
     setCurrentPage(1)
   }
 
+  const handleViewFinderProfile = async (claimId) => {
+  try {
+    setProfileLoading(true)
+    setConnectedClaimId(claimId)
+    setShowConnectedProfile(false)
+
+    const response = await api.get(
+      `/claims/${claimId}/connected-profile`
+    )
+
+    setConnectedProfile(response.data)
+    setShowConnectedProfile(true)
+
+  } catch (error) {
+    console.error('Failed to fetch finder profile:', error)
+    setNotification({
+  type: 'error',
+  message:
+    error.response?.data?.message ||
+    'Unable to load finder profile. Please try again.'
+})
+  } finally {
+    setProfileLoading(false)
+  }
+}
+
+const handleRequestPhoneNumber = async () => {
+  try {
+    setPhoneActionLoading(true)
+
+    await api.post(
+      `/claims/${connectedClaimId}/phone-request`
+    )
+
+    const response = await api.get(
+      `/claims/${connectedClaimId}/connected-profile`
+    )
+
+    setConnectedProfile(response.data)
+
+   setNotification({
+  type: 'success',
+  message: 'Phone number request sent successfully!'
+})
+
+  } catch (error) {
+    console.error('Phone request failed:', error)
+    setNotification({
+  type: 'error',
+  message: error.response?.data?.message ||
+    'Unable to send phone number request.'
+})
+  } finally {
+    setPhoneActionLoading(false)
+  }
+}
+const handleRespondToPhoneRequest = async (approved) => {
+  try {
+    setPhoneActionLoading(true)
+
+    const action = approved ? 'approve' : 'decline'
+
+    await api.patch(
+      `/claims/${connectedClaimId}/phone-request/${action}`
+    )
+
+    const response = await api.get(
+      `/claims/${connectedClaimId}/connected-profile`
+    )
+
+    setConnectedProfile(response.data)
+
+    setNotification({
+  type: 'success',
+  message: approved
+    ? 'Phone number sharing approved successfully!'
+    : 'Phone number request declined.'
+})
+
+  } catch (error) {
+    console.error('Phone request response failed:', error)
+    setNotification({
+  type: 'error',
+  message: error.response?.data?.message ||
+    'Unable to process phone request.'
+})
+  } finally {
+    setPhoneActionLoading(false)
+  }
+}
+
+const handleRevokePhoneSharing = async () => {
+  try {
+    setPhoneActionLoading(true)
+
+    await api.patch(
+      `/claims/${connectedClaimId}/phone-sharing/revoke`
+    )
+
+    const response = await api.get(
+      `/claims/${connectedClaimId}/connected-profile`
+    )
+
+    setConnectedProfile(response.data)
+
+   setNotification({
+  type: 'success',
+  message: 'Phone sharing permission revoked successfully.'
+})
+
+  } catch (error) {
+    console.error('Phone sharing revoke failed:', error)
+   setNotification({
+  type: 'error',
+  message: error.response?.data?.message ||
+    'Unable to revoke phone sharing.'
+})
+  } finally {
+    setPhoneActionLoading(false)
+  }
+}
   return (
     <>
       <Navbar />
 
       <main className="my-claims-page">
+        {notification.message && !showConnectedProfile && (
+  <div className={`notification-card ${notification.type}`}>
+    <span className="notification-icon">
+      {notification.type === 'success' ? '✓' : '✕'}
+    </span>
+
+    <p>{notification.message}</p>
+
+    <button
+      type="button"
+      onClick={() => setNotification({ type: '', message: '' })}
+    >
+      ×
+    </button>
+  </div>
+)}
         <section className="claims-hero">
           <div className="claims-hero-content">
             <div className="claims-eyebrow">
@@ -511,7 +665,14 @@ setSelectedClaim((previousClaim) =>
                   return (
                     <article className="claim-card" key={claim.id}>
                       <div className="claim-card-image">
-                        <img src={claim.image} alt={claim.itemName} />
+                       <img
+  src={claim.image || '/placeholder.png'}
+  alt={claim.itemName}
+  onError={e => {
+    e.currentTarget.onerror = null
+    e.currentTarget.src = '/placeholder.png'
+  }}
+/>
 
                         <span
                           className={`claim-status-badge ${statusConfig[claim.status].className}`}
@@ -563,6 +724,15 @@ setSelectedClaim((previousClaim) =>
                               <Trash2 size={17} />
                             </button>
                           )}
+                          {claim.status === 'APPROVED' && (
+  <button
+    className="view-finder-profile-btn"
+    onClick={() => handleViewFinderProfile(claim.id)}
+    disabled={profileLoading}
+  >
+    {profileLoading ? 'Loading...' : 'View Finder Profile'}
+  </button>
+)}
                         </div>
                       </div>
                     </article>
@@ -669,10 +839,14 @@ setSelectedClaim((previousClaim) =>
 
             <div className="claim-modal-content">
               <img
-                src={selectedClaim.image}
-                alt={selectedClaim.itemName}
-                className="claim-modal-image"
-              />
+  src={selectedClaim.image || '/placeholder.png'}
+  alt={selectedClaim.itemName}
+  className="claim-modal-image"
+  onError={e => {
+    e.currentTarget.onerror = null
+    e.currentTarget.src = '/placeholder.png'
+  }}
+/>
 
               <div className="claim-modal-reference">
                 <span>Claim Reference</span>
@@ -689,30 +863,39 @@ setSelectedClaim((previousClaim) =>
               </div>
 
               <div className="claim-modal-info-grid">
-                <div>
-                  <span>Category</span>
-                  <strong>{selectedClaim.category}</strong>
-                </div>
+  <div>
+    <span>Category</span>
+    <strong>{selectedClaim.category}</strong>
+  </div>
 
-                <div>
-                  <span>Location</span>
-                  <strong>{selectedClaim.location}</strong>
-                </div>
+  <div>
+    <span>Location</span>
+    <strong>{selectedClaim.location}</strong>
+  </div>
 
-                <div>
-                  <span>Item Reported On</span>
-                  <strong>{formatDate(selectedClaim.itemDate)}</strong>
-                </div>
+  <div>
+    <span>Item Reported On</span>
+    <strong>{formatDate(selectedClaim.itemDate)}</strong>
+  </div>
 
-                <div>
-                  <span>Claim Submitted On</span>
-                  <strong>{formatDate(selectedClaim.claimDate)}</strong>
-                </div>
-              </div>
+  <div>
+    <span>Lost Date</span>
+    <strong>
+      {selectedClaim.lostDate
+        ? formatDate(selectedClaim.lostDate)
+        : 'Not provided'}
+    </strong>
+  </div>
+
+  <div>
+    <span>Claim Submitted On</span>
+    <strong>{formatDate(selectedClaim.claimDate)}</strong>
+  </div>
+</div>
 
               <div className="claim-modal-description">
                 <h4>Why are you claiming this item?</h4>
-                <p>{selectedClaim.description}</p>
+                <p>{selectedClaim.additionalMessage || 'No additional message provided.'}</p>
               </div>
 
               <div className="claim-modal-proof">
@@ -720,9 +903,32 @@ setSelectedClaim((previousClaim) =>
                   <ShieldCheck size={17} />
                   Ownership Verification Details
                 </h4>
-                <p>{selectedClaim.proof}</p>
+                <p>{selectedClaim.identifyingDetails || 'No identifying details provided.'}</p>
               </div>
+              {selectedClaim.attachmentUrl && (
+  <div className="claim-modal-attachment">
+    <h4>
+      <FileText size={17} />
+      Uploaded Attachment
+    </h4>
 
+    {selectedClaim.attachmentUrl.toLowerCase().includes('.pdf') ? (
+      <a
+        href={selectedClaim.attachmentUrl}
+        target="_blank"
+        rel="noreferrer"
+      >
+        View Attached PDF
+      </a>
+    ) : (
+      <img
+        src={selectedClaim.attachmentUrl}
+        alt="Claim attachment"
+        className="claim-attachment-image"
+      />
+    )}
+  </div>
+)}
               {selectedClaim.status === 'PENDING' && (
                 <div className="claim-review-notice">
                   <Clock size={18} />
@@ -826,7 +1032,108 @@ setSelectedClaim((previousClaim) =>
           </div>
         </div>
       )}
+      {showConnectedProfile && connectedProfile && (
+  <div className="connected-profile-overlay">
+    <div className="connected-profile-modal">
+
+      <button
+        className="connected-profile-close"
+        onClick={() => setShowConnectedProfile(false)}
+      >
+        ×
+      </button>
+
+      <img
+        src={connectedProfile.profileImageUrl || '/placeholder.png'}
+        alt={connectedProfile.name}
+        onError={(e) => {
+          e.currentTarget.onerror = null
+          e.currentTarget.src = '/placeholder.png'
+        }}
+      />
+
+      <h2>{connectedProfile.name}</h2>
+      <p>Finder Profile</p>
+
+      <div className="connected-profile-details">
+        <div>
+          <span>Email</span>
+          <strong>{connectedProfile.email}</strong>
+        </div>
+
+          <div>
+  <span>Phone</span>
+
+  <strong>
+    {connectedProfile.phone || 'Private'}
+  </strong>
+</div>
+
+<div className="phone-sharing-actions">
+
+  {connectedProfile.targetPhoneShareStatus === 'NOT_REQUESTED' ||
+   connectedProfile.targetPhoneShareStatus === 'DECLINED' ||
+   connectedProfile.targetPhoneShareStatus === 'REVOKED' ? (
+    <button className="phone-btn request"
+      onClick={handleRequestPhoneNumber}
+      disabled={phoneActionLoading}
+    >
+      {phoneActionLoading ? 'Please wait...' : 'Request Phone Number'}
+    </button>
+  ) : null}
+
+  {connectedProfile.targetPhoneShareStatus === 'PENDING' && (
+    <p className="phone-status-message pending">
+  <span>⏳</span> Phone number request pending...
+</p>
+  )}
+
+  {connectedProfile.myPhoneShareStatus === 'PENDING' && (
+    <div>
+      <p className="phone-status-message incoming">
+  <span>📩</span> They are requesting your phone number.
+</p>
+
+      <button className="phone-btn approve"
+        onClick={() => handleRespondToPhoneRequest(true)}
+        disabled={phoneActionLoading}
+      >
+        Approve
+      </button>
+
+      <button className="phone-btn decline"
+        onClick={() => handleRespondToPhoneRequest(false)}
+        disabled={phoneActionLoading}
+      >
+        Decline
+      </button>
+    </div>
+  )}
+
+  {connectedProfile.targetPhoneShareStatus === 'APPROVED' && (
+    <p className="phone-status-message approved">
+  <span>✓</span> Phone sharing approved.
+</p>
+  )}
+
+  {connectedProfile.myPhoneShareStatus === 'APPROVED' && (
+    <button className="phone-btn revoke"
+      onClick={handleRevokePhoneSharing}
+      disabled={phoneActionLoading}
+    >
+      {phoneActionLoading ? 'Please wait...' : 'Revoke My Phone Sharing'}
+    </button>
+  )}
+
+</div>
+        
+      </div>
+
+    </div>
+  </div>
+)}
     </>
+    
   )
 }
 

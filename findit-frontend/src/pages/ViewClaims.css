@@ -1,0 +1,765 @@
+
+.view-claims-page {
+  min-height: 100vh;
+  padding: 45px 7%;
+  background: #f5f8ff;
+}
+
+.view-claims-page > h1 {
+  margin: 0 0 10px;
+  color: #172554;
+  font-size: 32px;
+  font-weight: 750;
+}
+
+.view-claims-page > p {
+  color: #64748b;
+  font-size: 15px;
+  margin-bottom: 30px;
+}
+
+/* Claims list */
+
+.claims-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1000px;
+}
+
+/* Individual claim card */
+
+.claim-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 28px;
+  box-shadow: 0 5px 20px rgba(15, 23, 42, 0.05);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.claim-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.09);
+}
+
+/* Card header */
+
+.claim-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.claim-card-header > div > span {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.claim-card-header h2 {
+  margin: 7px 0 0;
+  color: #1e293b;
+  font-size: 21px;
+}
+
+/* Status badges */
+
+.claim-status {
+  padding: 7px 13px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.claim-status.pending {
+  color: #b45309;
+  background: #fef3c7;
+}
+
+.claim-status.approved {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.claim-status.rejected {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+.claim-status.withdrawn {
+  color: #475569;
+  background: #e2e8f0;
+}
+
+/* Dates */
+
+.claim-card-details {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  padding: 22px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.claim-card-details div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.claim-card-details span {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.claim-card-details strong {
+  color: #1e293b;
+  font-size: 14px;
+}
+
+/* Claim information sections */
+
+.claim-card-section {
+  margin-top: 22px;
+}
+
+.claim-card-section h3 {
+  margin: 0 0 9px;
+  color: #1e40af;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.claim-card-section p {
+  margin: 0;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.claim-card-section a {
+  color: #2563eb;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.claim-card-section a:hover {
+  text-decoration: underline;
+}
+
+/* Action buttons */
+
+.claim-card-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.claim-card-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.claim-card-actions button:first-child {
+  color: #ffffff;
+  background: #2563eb;
+  border: 1px solid #2563eb;
+}
+
+.claim-card-actions button:first-child:hover {
+  background: #1d4ed8;
+}
+
+.claim-card-actions button:last-child {
+  color: #dc2626;
+  background: #ffffff;
+  border: 1px solid #fecaca;
+}
+
+.claim-card-actions button:last-child:hover {
+  color: #ffffff;
+  background: #dc2626;
+  border-color: #dc2626;
+}
+
+/* Responsive design */
+
+@media (max-width: 768px) {
+  .view-claims-page {
+    padding: 30px 5%;
+  }
+
+  .view-claims-page > h1 {
+    font-size: 26px;
+  }
+
+  .claim-card {
+    padding: 20px;
+  }
+
+  .claim-card-header h2 {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .claim-card-details {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .claim-card-actions {
+    flex-direction: column;
+  }
+
+  .claim-card-actions button {
+    width: 100%;
+  }
+}
+/* Found Item Summary */
+
+.found-item-summary {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  max-width: 1000px;
+  margin: 30px 0;
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid #dbeafe;
+  border-radius: 18px;
+  box-shadow: 0 5px 20px rgba(15, 23, 42, 0.05);
+}
+
+.found-item-summary img {
+  width: 170px;
+  height: 145px;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #eff6ff;
+}
+
+.found-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.found-item-info > span {
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 1.2px;
+}
+
+.found-item-info h2 {
+  margin: 0;
+  color: #172554;
+  font-size: 23px;
+}
+
+.found-item-info p {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+  .found-item-summary {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+  }
+
+  .found-item-summary img {
+    width: 100%;
+    height: 200px;
+  }
+}
+.back-to-reports-btn {
+  margin-top: 18px;
+  padding: 11px 18px;
+  background: #ffffff;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.back-to-reports-btn:hover {
+  background: #eff6ff;
+  border-color: #2563eb;
+  transform: translateX(-3px);
+}
+/* Confirmation Dialog */
+
+.confirmation-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 9999;
+}
+
+.confirmation-dialog {
+  width: 100%;
+  max-width: 420px;
+  padding: 28px;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  animation: dialogAppear 0.2s ease;
+}
+
+.confirmation-dialog h2 {
+  margin: 0 0 12px;
+  color: #172554;
+  font-size: 21px;
+}
+
+.confirmation-dialog p {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.confirmation-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.confirmation-actions button {
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.confirmation-actions button:first-child {
+  background: #ffffff;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.confirmation-actions button:last-child {
+  background: #2563eb;
+  color: #ffffff;
+  border: 1px solid #2563eb;
+}
+
+.confirmation-actions button:hover {
+  opacity: 0.88;
+}
+
+@keyframes dialogAppear {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.claim-card-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+/* Toast Notifications */
+
+.view-claims-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  max-width: 1000px;
+  margin: 0 0 25px;
+  padding: 15px 18px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  animation: dialogAppear 0.25s ease;
+}
+
+.view-claims-toast.success {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+.view-claims-toast.error {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.view-claims-toast button {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: 22px;
+  cursor: pointer;
+}
+/* Claim Attachment Preview */
+
+.claim-attachment-preview {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  max-height: 220px;
+  object-fit: contain;
+  margin-top: 12px;
+  padding: 6px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  transition: transform 0.2s ease;
+}
+
+.claim-attachment-preview:hover {
+  transform: scale(1.02);
+}
+/* Connected Claimant Profile Modal */
+
+.connected-profile-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+  padding: 20px;
+}
+
+.connected-profile-modal {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 35px;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  animation: profileAppear 0.25s ease;
+}
+
+.connected-profile-modal > img {
+  width: 105px;
+  height: 105px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 4px solid #dbeafe;
+}
+
+.connected-profile-modal h2 {
+  margin: 15px 0 5px;
+  color: #1e293b;
+}
+
+.connected-profile-modal > p {
+  color: #2563eb;
+  font-size: 14px;
+  margin-bottom: 25px;
+}
+
+.connected-profile-close {
+  position: absolute;
+  top: 12px;
+  right: 17px;
+  background: transparent;
+  border: none;
+  font-size: 28px;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.connected-profile-details {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.connected-profile-details div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 13px;
+  background: #f8fafc;
+  border-radius: 10px;
+}
+
+.connected-profile-details span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.connected-profile-details strong {
+  color: #1e293b;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+@keyframes profileAppear {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+/* View Claimant Profile Button */
+
+.view-claimant-profile-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 20px;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.18);
+}
+
+.view-claimant-profile-btn:hover {
+  background: linear-gradient(135deg, #1d4ed8, #1e40af);
+  transform: translateY(-2px);
+  box-shadow: 0 7px 16px rgba(37, 99, 235, 0.28);
+}
+
+.view-claimant-profile-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+.phone-sharing-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.phone-sharing-actions p {
+  margin: 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.phone-sharing-actions button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.phone-sharing-actions button:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.phone-sharing-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Notification Card */
+.notification-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 18px;
+  margin: 15px 0 20px;
+  border-radius: 12px;
+  animation: notificationSlide 0.3s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.notification-card.success {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #047857;
+}
+
+.notification-card.error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+}
+
+.notification-card p {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.notification-icon {
+  width: 25px;
+  height: 25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.notification-card button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+@keyframes notificationSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Phone Sharing Buttons */
+.phone-btn {
+  border: none;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.phone-btn.request,
+.phone-btn.revoke {
+  background: #2563eb;
+  color: #fff;
+}
+
+.phone-btn.request:hover,
+.phone-btn.revoke:hover {
+  background: #1d4ed8;
+}
+
+.phone-btn.approve {
+  background: #16a34a;
+  color: #fff;
+}
+
+.phone-btn.approve:hover {
+  background: #15803d;
+}
+
+.phone-btn.decline {
+  background: #dc2626;
+  color: #fff;
+}
+
+.phone-btn.decline:hover {
+  background: #b91c1c;
+}
+/* Phone Sharing Status Messages */
+.phone-status-message {
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 8px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.phone-status-message.pending {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.phone-status-message.incoming {
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
+}
+
+.phone-status-message.approved {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+/* Claim Accept / Reject Buttons */
+.claim-accept-btn,
+.claim-reject-btn {
+  border: none;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.claim-accept-btn {
+  background: #16a34a;
+  color: #fff;
+}
+
+.claim-accept-btn:hover {
+  background: #15803d;
+}
+
+.claim-reject-btn {
+  background: #dc2626;
+  color: #fff;
+}
+
+.claim-reject-btn:hover {
+  background: #b91c1c;
+}

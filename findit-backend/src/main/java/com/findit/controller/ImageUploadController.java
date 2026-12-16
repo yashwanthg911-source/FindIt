@@ -30,4 +30,15 @@ public class ImageUploadController {
 
         return ResponseEntity.ok(Map.of("imageUrl", imageUrl));
     }
+
+@PostMapping("/upload-claim-attachment")
+@PreAuthorize("hasRole('USER') or hasRole('ADMIN')")
+public ResponseEntity<Map<String, String>> uploadClaimAttachment(
+        @RequestParam("file") MultipartFile file) throws IOException {
+
+    String attachmentUrl = imageUploadService.uploadClaimAttachment(file);
+
+    return ResponseEntity.ok(Map.of("attachmentUrl", attachmentUrl));
+}
+
 }

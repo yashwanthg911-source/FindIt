@@ -1,5 +1,5 @@
 package com.findit.controller;
-
+import com.findit.dto.UserProfileResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -100,5 +100,61 @@ public class ClaimController {
                 claimService.withdrawClaim(claimId, userId);
 
         return ResponseEntity.ok(response);
+    }
+    @GetMapping("/api/claims/{claimId}/connected-profile")
+    public ResponseEntity<UserProfileResponse> getConnectedProfile(
+            @PathVariable Long claimId,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        Long userId = Long.valueOf(jwt.getSubject());
+
+        UserProfileResponse profile =
+                claimService.getConnectedProfile(claimId, userId);
+
+        return ResponseEntity.ok(profile);
+    }
+    @PostMapping("/api/claims/{claimId}/phone-request")
+    public ResponseEntity<Void> requestPhoneNumber(
+            @PathVariable Long claimId,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        Long userId = Long.valueOf(jwt.getSubject());
+
+        claimService.requestPhoneNumber(claimId, userId);
+
+        return ResponseEntity.noContent().build();
+    }
+    @PatchMapping("/api/claims/{claimId}/phone-request/approve")
+    public ResponseEntity<Void> approvePhoneRequest(
+            @PathVariable Long claimId,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        Long userId = Long.valueOf(jwt.getSubject());
+
+        claimService.respondToPhoneRequest(claimId, userId, true);
+
+        return ResponseEntity.noContent().build();
+    }
+    @PatchMapping("/api/claims/{claimId}/phone-request/decline")
+    public ResponseEntity<Void> declinePhoneRequest(
+            @PathVariable Long claimId,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        Long userId = Long.valueOf(jwt.getSubject());
+
+        claimService.respondToPhoneRequest(claimId, userId, false);
+
+        return ResponseEntity.noContent().build();
+    }
+    @PatchMapping("/api/claims/{claimId}/phone-sharing/revoke")
+    public ResponseEntity<Void> revokePhoneSharing(
+            @PathVariable Long claimId,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        Long userId = Long.valueOf(jwt.getSubject());
+
+        claimService.revokePhoneSharing(claimId, userId);
+
+        return ResponseEntity.noContent().build();
     }
 }

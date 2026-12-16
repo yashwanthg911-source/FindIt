@@ -15,6 +15,10 @@ public class UserRegistrationRequest {
 	@NotBlank(message = "Password is required")
 	@Size(min = 8, message = "Password must contain at least 8 characters")
 	private String password;
+	
+	@NotBlank(message = "Phone number is required")
+	private String phone;
+	
 	public String getName() {
 		return name;
 	}
@@ -26,6 +30,13 @@ public class UserRegistrationRequest {
 	}
 	public void setEmail(String email) {
 		this.email = email;
+	}
+	public String getPhone() {
+	    return phone;
+	}
+
+	public void setPhone(String phone) {
+	    this.phone = phone;
 	}
 	public String getPassword() {
 		return password;

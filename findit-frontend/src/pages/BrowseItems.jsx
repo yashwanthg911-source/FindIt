@@ -354,8 +354,14 @@ const itemsPerPage = 6
               currentItems.map((item) => (
                 <article className="browse-item-card" key={item.id}>
                   <div className="browse-item-image">
-                    <img src={item.imageUrl} alt={item.itemName} />
-
+                   {item.imageUrl ? (
+  <img src={item.imageUrl} alt={item.itemName} />
+) : (
+  <div className="browse-no-image">
+    <Package size={42} />
+    <span>No image available</span>
+  </div>
+)}
                     <span
                       className={`browse-item-status ${
                         item.reportType === 'LOST'
@@ -473,11 +479,18 @@ const itemsPerPage = 6
               <X size={20} />
             </button>
 
-            <img
-              src={selectedItem.imageUrl}
-              alt={selectedItem.itemName}
-              className="modal-item-image"
-            />
+           {selectedItem.imageUrl ? (
+  <img
+    src={selectedItem.imageUrl}
+    alt={selectedItem.itemName}
+    className="modal-item-image"
+  />
+) : (
+  <div className="modal-item-image modal-no-image">
+    <Package size={60} />
+    <span>No image available</span>
+  </div>
+)}
 
             <div className="modal-item-content">
               <span

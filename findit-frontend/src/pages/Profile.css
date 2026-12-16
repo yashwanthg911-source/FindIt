@@ -587,3 +587,107 @@
     transform: translateY(0);
   }
 }
+
+/* My Reports Preview */
+
+.profile-reports-preview {
+  margin-top: 20px;
+}
+
+.profile-reports-count {
+  color: #64748b;
+  font-size: 15px;
+  margin-bottom: 16px;
+}
+
+.profile-report-preview-card {
+  background: #f8faff;
+  border: 1px solid #e2eaf5;
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+  transition: all 0.2s ease;
+}
+
+.profile-report-preview-card:hover {
+  border-color: #93b4e8;
+  background: #f1f6ff;
+  transform: translateY(-2px);
+}
+
+.profile-report-preview-card h3 {
+  color: #1e3a5f;
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0 0 7px;
+}
+
+.profile-report-preview-card p {
+  color: #64748b;
+  font-size: 14px;
+  margin: 0;
+}
+/* My Claims Preview */
+
+.profile-claims-preview {
+  margin-top: 20px;
+}
+
+.profile-claims-count {
+  color: #64748b;
+  font-size: 15px;
+  margin-bottom: 16px;
+}
+
+.profile-claim-preview-card {
+  background: #f8faff;
+  border: 1px solid #e2eaf5;
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+  transition: all 0.2s ease;
+}
+
+.profile-claim-preview-card:hover {
+  border-color: #93b4e8;
+  background: #f1f6ff;
+  transform: translateY(-2px);
+}
+
+.profile-claim-preview-card h3 {
+  color: #1e3a5f;
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0 0 7px;
+}
+
+.profile-claim-preview-card p {
+  color: #64748b;
+  font-size: 14px;
+  margin: 0 0 10px;
+}
+
+.profile-claim-status {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.profile-claim-status.approved {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.profile-claim-status.rejected {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.profile-claim-status.withdrawn {
+  background: #f1f5f9;
+  color: #64748b;
+}

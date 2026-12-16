@@ -11,6 +11,8 @@ public class UserProfileResponse {
     private String profileImageUrl;
     private String role;
     private LocalDateTime createdAt;
+    private String targetPhoneShareStatus;
+    private String myPhoneShareStatus;
 
     public Long getId() {
         return id;
@@ -65,5 +67,20 @@ public class UserProfileResponse {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+    public String getTargetPhoneShareStatus() {
+        return targetPhoneShareStatus;
+    }
+
+    public void setTargetPhoneShareStatus(String targetPhoneShareStatus) {
+        this.targetPhoneShareStatus = targetPhoneShareStatus;
+    }
+
+    public String getMyPhoneShareStatus() {
+        return myPhoneShareStatus;
+    }
+
+    public void setMyPhoneShareStatus(String myPhoneShareStatus) {
+        this.myPhoneShareStatus = myPhoneShareStatus;
     }
 }

@@ -1,4 +1,5 @@
 package com.findit.service;
+import com.findit.dto.UserProfileResponse;
 import org.springframework.stereotype.Service;
 
 
@@ -13,6 +14,7 @@ import com.findit.entity.Item;
 import com.findit.entity.ReportType;
 import com.findit.entity.User;
 import com.findit.entity.ItemStatus;
+import com.findit.entity.PhoneShareStatus;
 
 import java.util.List;
 
@@ -33,6 +35,213 @@ public class ClaimService {
 	        this.claimRepository = claimRepository;
 	        this.itemRepository = itemRepository;
 	        this.userRepository = userRepository;
+	    }
+	    
+	    public UserProfileResponse getConnectedProfile(
+	            Long claimId, Long loggedInUserId) {
+
+	        Claim claim = claimRepository.findById(claimId)
+	                .orElseThrow(() -> new ResponseStatusException(
+	                        HttpStatus.NOT_FOUND,
+	                        "Claim not found"));
+
+	        if (claim.getStatus() != ClaimStatus.APPROVED) {
+	            throw new ResponseStatusException(
+	                    HttpStatus.FORBIDDEN,
+	                    "Profiles are available only after claim approval");
+	        }
+
+	        User finder = claim.getItem().getUser();
+	        User claimant = claim.getUser();
+
+	        if (finder == null ||
+	                (!finder.getId().equals(loggedInUserId) &&
+	                 !claimant.getId().equals(loggedInUserId))) {
+
+	            throw new ResponseStatusException(
+	                    HttpStatus.FORBIDDEN,
+	                    "You are not authorized to view this profile");
+	        }
+
+	        User otherUser = finder.getId().equals(loggedInUserId)
+	                ? claimant
+	                : finder;
+
+	        UserProfileResponse response = new UserProfileResponse();
+
+	        response.setId(otherUser.getId());
+	        response.setName(otherUser.getName());
+	        response.setEmail(otherUser.getEmail());
+
+	     // Show phone number only when the other person has approved sharing
+	     if (finder.getId().equals(loggedInUserId)) {
+	         response.setPhone(
+	             claim.getClaimantPhoneShareStatus() == PhoneShareStatus.APPROVED
+	                     ? claimant.getPhone()
+	                     : null
+	         );
+	     } else {
+	         response.setPhone(
+	             claim.getFinderPhoneShareStatus() == PhoneShareStatus.APPROVED
+	                     ? finder.getPhone()
+	                     : null
+	         );
+	     }
+
+	     response.setProfileImageUrl(otherUser.getProfileImageUrl());
+	     if (finder.getId().equals(loggedInUserId)) {
+
+	    	    response.setTargetPhoneShareStatus(
+	    	            claim.getClaimantPhoneShareStatus().name());
+
+	    	    response.setMyPhoneShareStatus(
+	    	            claim.getFinderPhoneShareStatus().name());
+
+	    	} else {
+
+	    	    response.setTargetPhoneShareStatus(
+	    	            claim.getFinderPhoneShareStatus().name());
+
+	    	    response.setMyPhoneShareStatus(
+	    	            claim.getClaimantPhoneShareStatus().name());
+	    	}
+	        return response;
+	    }
+	    
+	    @Transactional
+	    public void requestPhoneNumber(Long claimId, Long loggedInUserId) {
+
+	        Claim claim = claimRepository.findById(claimId)
+	                .orElseThrow(() -> new ResponseStatusException(
+	                        HttpStatus.NOT_FOUND, "Claim not found"));
+
+	        if (claim.getStatus() != ClaimStatus.APPROVED) {
+	            throw new ResponseStatusException(
+	                    HttpStatus.FORBIDDEN,
+	                    "Phone sharing is available only after claim approval");
+	        }
+
+	        Long finderId = claim.getItem().getUser().getId();
+	        Long claimantId = claim.getUser().getId();
+
+	        if (finderId.equals(loggedInUserId)) {
+
+	            if (claim.getClaimantPhoneShareStatus() == PhoneShareStatus.PENDING ||
+	                    claim.getClaimantPhoneShareStatus() == PhoneShareStatus.APPROVED) {
+	                throw new ResponseStatusException(
+	                        HttpStatus.CONFLICT,
+	                        "A phone-sharing request is already pending or approved");
+	            }
+
+	            claim.setClaimantPhoneShareStatus(PhoneShareStatus.PENDING);
+
+	        } else if (claimantId.equals(loggedInUserId)) {
+
+	            if (claim.getFinderPhoneShareStatus() == PhoneShareStatus.PENDING ||
+	                    claim.getFinderPhoneShareStatus() == PhoneShareStatus.APPROVED) {
+	                throw new ResponseStatusException(
+	                        HttpStatus.CONFLICT,
+	                        "A phone-sharing request is already pending or approved");
+	            }
+
+	            claim.setFinderPhoneShareStatus(PhoneShareStatus.PENDING);
+
+	        } else {
+	            throw new ResponseStatusException(
+	                    HttpStatus.FORBIDDEN,
+	                    "You are not part of this approved claim");
+	        }
+
+	        claimRepository.save(claim);
+	    }
+	    
+	    @Transactional
+	    public void respondToPhoneRequest(
+	            Long claimId,
+	            Long loggedInUserId,
+	            boolean approved) {
+
+	        Claim claim = claimRepository.findById(claimId)
+	                .orElseThrow(() -> new ResponseStatusException(
+	                        HttpStatus.NOT_FOUND, "Claim not found"));
+
+	        if (claim.getStatus() != ClaimStatus.APPROVED) {
+	            throw new ResponseStatusException(
+	                    HttpStatus.FORBIDDEN,
+	                    "Claim must be approved first");
+	        }
+
+	        Long finderId = claim.getItem().getUser().getId();
+	        Long claimantId = claim.getUser().getId();
+
+	        if (finderId.equals(loggedInUserId)) {
+
+	            if (claim.getFinderPhoneShareStatus() != PhoneShareStatus.PENDING) {
+	                throw new ResponseStatusException(
+	                        HttpStatus.CONFLICT,
+	                        "No pending phone request found");
+	            }
+
+	            claim.setFinderPhoneShareStatus(
+	                    approved ? PhoneShareStatus.APPROVED : PhoneShareStatus.DECLINED);
+
+	        } else if (claimantId.equals(loggedInUserId)) {
+
+	            if (claim.getClaimantPhoneShareStatus() != PhoneShareStatus.PENDING) {
+	                throw new ResponseStatusException(
+	                        HttpStatus.CONFLICT,
+	                        "No pending phone request found");
+	            }
+
+	            claim.setClaimantPhoneShareStatus(
+	                    approved ? PhoneShareStatus.APPROVED : PhoneShareStatus.DECLINED);
+
+	        } else {
+	            throw new ResponseStatusException(
+	                    HttpStatus.FORBIDDEN,
+	                    "You are not part of this approved claim");
+	        }
+
+	        claimRepository.save(claim);
+	    }
+	    
+	    @Transactional
+	    public void revokePhoneSharing(Long claimId, Long loggedInUserId) {
+
+	        Claim claim = claimRepository.findById(claimId)
+	                .orElseThrow(() -> new ResponseStatusException(
+	                        HttpStatus.NOT_FOUND, "Claim not found"));
+
+	        Long finderId = claim.getItem().getUser().getId();
+	        Long claimantId = claim.getUser().getId();
+
+	        if (finderId.equals(loggedInUserId)) {
+
+	            if (claim.getFinderPhoneShareStatus() != PhoneShareStatus.APPROVED) {
+	                throw new ResponseStatusException(
+	                        HttpStatus.CONFLICT,
+	                        "Your phone number is not currently shared");
+	            }
+
+	            claim.setFinderPhoneShareStatus(PhoneShareStatus.REVOKED);
+
+	        } else if (claimantId.equals(loggedInUserId)) {
+
+	            if (claim.getClaimantPhoneShareStatus() != PhoneShareStatus.APPROVED) {
+	                throw new ResponseStatusException(
+	                        HttpStatus.CONFLICT,
+	                        "Your phone number is not currently shared");
+	            }
+
+	            claim.setClaimantPhoneShareStatus(PhoneShareStatus.REVOKED);
+
+	        } else {
+	            throw new ResponseStatusException(
+	                    HttpStatus.FORBIDDEN,
+	                    "You are not part of this claim");
+	        }
+
+	        claimRepository.save(claim);
 	    }
 	    
 	    public ClaimResponse submitClaim(
@@ -92,19 +301,15 @@ public class ClaimService {
 
 	    	claim.setItem(item);
 	    	claim.setUser(user);
-	    	claim.setVerificationDetails(request.getVerificationDetails());
-	    	Claim savedClaim = claimRepository.save(claim);
-	    	ClaimResponse response = new ClaimResponse();
 
-	    	response.setId(savedClaim.getId());
-	    	response.setItemId(savedClaim.getItem().getId());
-	    	response.setItemName(savedClaim.getItem().getItemName());
-	    	response.setUserId(savedClaim.getUser().getId());
-	    	response.setUserName(savedClaim.getUser().getName());
-	    	response.setVerificationDetails(savedClaim.getVerificationDetails());
-	    	response.setStatus(savedClaim.getStatus());
-	    	response.setCreatedAt(savedClaim.getCreatedAt());
-	    	return response;
+	    	claim.setLostDate(request.getLostDate());
+	    	claim.setIdentifyingDetails(request.getIdentifyingDetails());
+	    	claim.setAdditionalMessage(request.getAdditionalMessage());
+	    	claim.setAttachmentUrl(request.getAttachmentUrl());
+
+	    	Claim savedClaim = claimRepository.save(claim);
+
+	    	return mapToClaimResponse(savedClaim);
 	    }
 	    
 	    public List<ClaimResponse> getMyClaims(Long userId) {
@@ -121,10 +326,15 @@ public class ClaimService {
 	                    response.setCategory(claim.getItem().getCategory());
 	                    response.setLocation(claim.getItem().getLocation());
 	                    response.setImageUrl(claim.getItem().getImageUrl());
-	                    response.setItemDate(claim.getItem().getItemDate());
+	                    response.setItemDate(
+	                    	    claim.getItem().getCreatedAt().toLocalDate()
+	                    	);
 	                    response.setUserId(claim.getUser().getId());
 	                    response.setUserName(claim.getUser().getName());
-	                    response.setVerificationDetails(claim.getVerificationDetails());
+	                    response.setLostDate(claim.getLostDate());
+	                    response.setIdentifyingDetails(claim.getIdentifyingDetails());
+	                    response.setAdditionalMessage(claim.getAdditionalMessage());
+	                    response.setAttachmentUrl(claim.getAttachmentUrl());
 	                    response.setStatus(claim.getStatus());
 	                    response.setCreatedAt(claim.getCreatedAt());
 
@@ -164,10 +374,15 @@ public class ClaimService {
 	                    response.setCategory(claim.getItem().getCategory());
 	                    response.setLocation(claim.getItem().getLocation());
 	                    response.setImageUrl(claim.getItem().getImageUrl());
-	                    response.setItemDate(claim.getItem().getItemDate());
+	                    response.setItemDate(
+	                    	    claim.getItem().getCreatedAt().toLocalDate()
+	                    	);
 	                    response.setUserId(claim.getUser().getId());
 	                    response.setUserName(claim.getUser().getName());
-	                    response.setVerificationDetails(claim.getVerificationDetails());
+	                    response.setLostDate(claim.getLostDate());
+	                    response.setIdentifyingDetails(claim.getIdentifyingDetails());
+	                    response.setAdditionalMessage(claim.getAdditionalMessage());
+	                    response.setAttachmentUrl(claim.getAttachmentUrl());
 	                    response.setStatus(claim.getStatus());
 	                    response.setCreatedAt(claim.getCreatedAt());
 
@@ -258,9 +473,16 @@ public class ClaimService {
 	        response.setId(claim.getId());
 	        response.setItemId(claim.getItem().getId());
 	        response.setItemName(claim.getItem().getItemName());
+	        response.setCategory(claim.getItem().getCategory());
+	        response.setLocation(claim.getItem().getLocation());
+	        response.setImageUrl(claim.getItem().getImageUrl());
+	        response.setItemDate(claim.getItem().getCreatedAt().toLocalDate());
 	        response.setUserId(claim.getUser().getId());
 	        response.setUserName(claim.getUser().getName());
-	        response.setVerificationDetails(claim.getVerificationDetails());
+	        response.setLostDate(claim.getLostDate());
+	        response.setIdentifyingDetails(claim.getIdentifyingDetails());
+	        response.setAdditionalMessage(claim.getAdditionalMessage());
+	        response.setAttachmentUrl(claim.getAttachmentUrl());
 	        response.setStatus(claim.getStatus());
 	        response.setCreatedAt(claim.getCreatedAt());
 

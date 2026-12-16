@@ -106,7 +106,7 @@ public class UserController {
 	    );
 	}
 	@PostMapping("api/users/register")
-	public UserResponse registerUser(
+	public LoginResponse registerUser(
 			@Valid @RequestBody UserRegistrationRequest request
 			) {
 		if(userService.emailExists(request.getEmail())) {

@@ -20,7 +20,8 @@ const [imageUploading, setImageUploading] = useState(false)
 const [successMessage, setSuccessMessage] = useState('')
 const [errorMessage, setErrorMessage] = useState('')
 const [isImageMenuOpen, setIsImageMenuOpen] = useState(false)
-
+const [myReports, setMyReports] = useState([])
+const [myClaims, setMyClaims] = useState([])
 
 useEffect(() => {
   const fetchProfile = async () => {
@@ -43,6 +44,26 @@ useEffect(() => {
 
   fetchProfile()
 }, [])
+
+useEffect(() => {
+  const fetchActivity = async () => {
+    try {
+      const [reportsResponse, claimsResponse] = await Promise.all([
+        api.get('/items/my-reports'),
+        api.get('/claims/my-claims')
+      ])
+
+      setMyReports(reportsResponse.data)
+      setMyClaims(claimsResponse.data)
+
+    } catch (error) {
+      console.error('Failed to fetch profile activity:', error)
+    }
+  }
+
+  fetchActivity()
+}, [])
+
 useEffect(() => {
   if (!successMessage) return
 
@@ -391,19 +412,19 @@ setSuccessMessage('')
     <div className="profile-stat-card">
       <div className="profile-stat-icon lost-icon">📦</div>
       <span>Lost Reports</span>
-      <h3>0</h3>
+      <h3>{myReports.filter(report => report.reportType === 'LOST').length}</h3>
     </div>
 
     <div className="profile-stat-card">
       <div className="profile-stat-icon found-icon">🎒</div>
       <span>Found Reports</span>
-      <h3>0</h3>
+      <h3>{myReports.filter(report => report.reportType === 'FOUND').length}</h3>
     </div>
 
     <div className="profile-stat-card">
       <div className="profile-stat-icon claims-icon">🔍</div>
       <span>Claims Submitted</span>
-      <h3>0</h3>
+      <h3>{myClaims.length}</h3>
     </div>
 
   </div>
@@ -419,12 +440,13 @@ setSuccessMessage('')
 
     <button
   className="profile-view-all-btn"
-  onClick={() => navigate('/items')}
+ onClick={() => navigate('/my-reports')}
 >
   View All Reports
 </button>
   </div>
 
+  {myReports.length === 0 ? (
   <div className="profile-empty-state">
     <div className="profile-empty-icon">📋</div>
 
@@ -436,23 +458,48 @@ setSuccessMessage('')
     </p>
 
     <button
-  className="profile-report-btn"
-  onClick={() => navigate('/report')}
->
-  Report an Item
-</button>
+      className="profile-report-btn"
+      onClick={() => navigate('/report')}
+    >
+      Report an Item
+    </button>
   </div>
+) : (
+ <div className="profile-reports-preview">
+  <p className="profile-reports-count">
+    You have reported {myReports.length} item(s).
+  </p>
+
+  {myReports.slice(0, 2).map(report => (
+    <div className="profile-report-preview-card" key={report.id}>
+      <h3>{report.itemName}</h3>
+
+      <p>
+        {report.reportType} · {report.location}
+      </p>
+    </div>
+  ))}
+</div>
+)}
 
 </section>
 <section className="profile-claims">
 
   <div className="profile-section-heading">
-    <div>
-      <h2>My Claims</h2>
-      <p>Track the items you have claimed</p>
-    </div>
+  <div>
+    <h2>My Claims</h2>
+    <p>Track the items you have claimed</p>
   </div>
 
+  <button
+    className="profile-view-all-btn"
+    onClick={() => navigate('/my-claims')}
+  >
+    View All Claims
+  </button>
+</div>
+
+ {myClaims.length === 0 ? (
   <div className="profile-empty-state">
     <div className="profile-empty-icon">🔎</div>
 
@@ -464,12 +511,31 @@ setSuccessMessage('')
     </p>
 
     <button
-  className="profile-browse-btn"
-  onClick={() => navigate('/items')}
->
-  Browse Items
-</button>
+      className="profile-browse-btn"
+      onClick={() => navigate('/items')}
+    >
+      Browse Items
+    </button>
   </div>
+) : (
+  <div className="profile-claims-preview">
+  <p className="profile-claims-count">
+    You have submitted {myClaims.length} claim(s).
+  </p>
+
+  {myClaims.slice(0, 2).map(claim => (
+    <div className="profile-claim-preview-card" key={claim.id}>
+      <h3>{claim.itemName}</h3>
+
+      <p>{claim.location}</p>
+
+      <span className={`profile-claim-status ${claim.status.toLowerCase()}`}>
+        {claim.status}
+      </span>
+    </div>
+  ))}
+</div>
+)}
 
 </section>
 <section className="profile-settings">
@@ -498,9 +564,17 @@ setSuccessMessage('')
       <p>Sign out of your FindIt account on this device.</p>
     </div>
 
-    <button className="profile-logout-btn">
-      Log Out
-    </button>
+   <button
+  className="profile-logout-btn"
+  onClick={() => {
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+
+    window.location.href = '/?logoutSuccess=true'
+  }}
+>
+  Log Out
+</button>
   </div>
 
 </section>

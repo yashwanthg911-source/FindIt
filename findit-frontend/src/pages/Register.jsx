@@ -1,8 +1,11 @@
 import './Register.css'
+import api from '../api/axiosConfig'
 import Navbar from '../components/Navbar'
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Package } from 'lucide-react'
 function Register() {
+  const navigate = useNavigate()
 const [showPassword, setShowPassword] = useState(false)
 const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 const [password, setPassword] = useState('')
@@ -20,7 +23,7 @@ const passwordStrength = [
   /[^A-Za-z0-9]/.test(password)
 ].filter(Boolean).length
 
-const handleRegister = (e) => {
+const handleRegister = async (e) => {
   e.preventDefault()
 const newErrors = {}
 
@@ -54,17 +57,44 @@ if (!confirmPassword) {
   newErrors.confirmPassword = 'Please confirm your password'
 } else if (password !== confirmPassword) {
   newErrors.confirmPassword = 'Passwords do not match'
-}
+} 
 setErrors(newErrors)
 if (Object.keys(newErrors).length > 0) {
   return
 }
-setSuccessMessage('Validation successful! Your details are ready.')
-  console.log('Full Name:', name)
-  console.log('Email:', email)
-  console.log('Phone:', phone)
-  console.log('Password:', password)
-  console.log('Confirm Password:', confirmPassword)
+
+  try {
+  const response = await api.post('/users/register', {
+    name: name.trim(),
+    email: email.trim(),
+    phone: phone.trim(),
+    password: password
+  })
+  localStorage.setItem('token', response.data.token)
+localStorage.setItem('user', JSON.stringify(response.data.user))
+  console.log('Registration successful:', response.data)
+ navigate('/', {
+  state: {
+    registrationSuccess: true
+  }
+})
+ 
+} catch (error) {
+  console.error('Registration failed:', error)
+
+  const errorMessage =
+    error.response?.data?.detail ||
+    error.response?.data?.message ||
+    (typeof error.response?.data === 'string'
+      ? error.response.data
+      : null) ||
+    'Registration failed. Please try again.'
+
+  setErrors({
+    ...newErrors,
+    api: errorMessage
+  })
+}
 }
   return (
     <div className="register-page">
@@ -185,16 +215,12 @@ setSuccessMessage('Validation successful! Your details are ready.')
   <p className="register-error">{errors.password}</p>
 )}
     <button
-      type="button"
-      className="register-password-toggle"
-      onChange={(e) => {
-  setConfirmPassword(e.target.value)
-  setErrors((prev) => ({ ...prev, confirmPassword: '' }))
-  setSuccessMessage('')
-}}
-    >
-      {showPassword ? 'Hide' : 'Show'}
-    </button>
+  type="button"
+  className="register-password-toggle"
+  onClick={() => setShowPassword(!showPassword)}
+>
+  {showPassword ? 'Hide' : 'Show'}
+</button>
 
   </div>
 {password.length > 0 && (
@@ -261,6 +287,9 @@ onChange={(e) => setConfirmPassword(e.target.value)}
   Create Account
   <span>→</span>
 </button>
+{errors.api && (
+  <p className="register-error">{errors.api}</p>
+)}
 </form>
 <div className="register-login-link">
   <p>
@@ -304,4 +333,4 @@ onChange={(e) => setConfirmPassword(e.target.value)}
   )
 }
 
-export default Register
+export default Register 

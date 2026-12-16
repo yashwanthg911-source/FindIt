@@ -1,6 +1,7 @@
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import api from '../api/axiosConfig'
 import {
   ArrowLeft,
   MapPin,
@@ -21,123 +22,17 @@ import {
 import Navbar from '../components/Navbar'
 import './ItemDetails.css'
 
-const sampleItems = [
-  {
-    id: 1,
-    name: 'Black Leather Wallet',
-    type: 'LOST',
-    category: 'Accessories',
-    location: 'BTM Layout, Bengaluru',
-    date: '2026-11-25',
-    status: 'ACTIVE',
-    image:
-      'https://images.unsplash.com/photo-1627123424574-724758594e93?w=1200',
-    description:
-      'A black leather wallet was misplaced around BTM Layout. It is a medium-sized wallet with multiple card slots and a small zip compartment. It may contain important personal documents and cards. If anyone has found it, please report it through FindIt.',
-    reporter: 'Rahul K.',
-    reporterType: 'Item Owner',
-    reference: 'FND-2026-001',
-  },
-  {
-    id: 2,
-    name: 'Wireless Earbuds',
-    type: 'FOUND',
-    category: 'Electronics',
-    location: 'Jayanagar, Bengaluru',
-    date: '2026-11-24',
-    status: 'ACTIVE',
-    image:
-      'https://images.unsplash.com/photo-1606220945770-b5b6c2c55bf1?w=1200',
-    description:
-      'A pair of wireless earbuds was found near a public seating area in Jayanagar. They are stored safely. The rightful owner can submit a claim and provide identifying details to verify ownership.',
-    reporter: 'Priya S.',
-    reporterType: 'Finder',
-    reference: 'FND-2026-002',
-  },
-  {
-    id: 3,
-    name: 'Blue College Backpack',
-    type: 'LOST',
-    category: 'Bags',
-    location: 'Electronic City, Bengaluru',
-    date: '2026-11-23',
-    status: 'ACTIVE',
-    image:
-      'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=1200',
-    description:
-      'A blue college backpack was lost near Electronic City. It contains a few notebooks and everyday college essentials. The owner is looking for help recovering it.',
-    reporter: 'Arjun M.',
-    reporterType: 'Item Owner',
-    reference: 'FND-2026-003',
-  },
-  {
-    id: 4,
-    name: 'Silver Wrist Watch',
-    type: 'FOUND',
-    category: 'Accessories',
-    location: 'Koramangala, Bengaluru',
-    date: '2026-11-22',
-    status: 'ACTIVE',
-    image:
-      'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=1200',
-    description:
-      'A silver wrist watch was found in Koramangala. The owner can submit a claim by describing distinctive features of the watch and providing suitable ownership verification details.',
-    reporter: 'Sneha R.',
-    reporterType: 'Finder',
-    reference: 'FND-2026-004',
-  },
-  {
-    id: 5,
-    name: 'Student ID Card',
-    type: 'FOUND',
-    category: 'Documents',
-    location: 'Rajajinagar, Bengaluru',
-    date: '2026-11-21',
-    status: 'ACTIVE',
-    image:
-      'https://images.unsplash.com/photo-1589330694653-ded6df03f754?w=1200',
-    description:
-      'A student identification card was found near Rajajinagar. The card is being kept safely. The owner should submit a claim and privately verify the information printed on the card.',
-    reporter: 'Kiran P.',
-    reporterType: 'Finder',
-    reference: 'FND-2026-005',
-  },
-  {
-    id: 6,
-    name: 'Black Smartphone',
-    type: 'LOST',
-    category: 'Electronics',
-    location: 'Vijayanagar, Bengaluru',
-    date: '2026-11-20',
-    status: 'ACTIVE',
-    image:
-      'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=1200',
-    description:
-      'A black smartphone was lost in the Vijayanagar area. The device has a protective case. The owner is requesting anyone who finds it to report it on FindIt.',
-    reporter: 'Vikram R.',
-    reporterType: 'Item Owner',
-    reference: 'FND-2026-006',
-  },
-  {
-    id: 7,
-    name: 'Laptop Charger',
-    type: 'FOUND',
-    category: 'Electronics',
-    location: 'Malleshwaram, Bengaluru',
-    date: '2026-11-19',
-    status: 'ACTIVE',
-    image:
-      'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=1200',
-    description:
-      'A laptop charger was found in Malleshwaram. The owner can identify the charger model and any distinctive cable markings while submitting a claim.',
-    reporter: 'Ananya D.',
-    reporterType: 'Finder',
-    reference: 'FND-2026-007',
-  },
-]
 
 function formatDate(date) {
-  return new Date(`${date}T00:00:00`).toLocaleDateString('en-IN', {
+  if (!date) return 'Date unavailable'
+
+  const parsedDate = new Date(date)
+
+  if (isNaN(parsedDate.getTime())) {
+    return 'Date unavailable'
+  }
+
+  return parsedDate.toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -148,52 +43,67 @@ function ItemDetails() {
   const navigate = useNavigate()
   const location = useLocation()
   const { id } = useParams()
-
+const [fetchedItem, setFetchedItem] = useState(null)
+const [loading, setLoading] = useState(true)
   // Supports both direct URL access and navigation from Browse Items.
   const passedItem = location.state?.item
+useEffect(() => {
+  const fetchItem = async () => {
+    try {
+      setLoading(true)
+
+      const response = await api.get(`/items/${id}`)
+      setFetchedItem(response.data)
+    } catch (error) {
+      console.error('Failed to fetch item:', error)
+      setFetchedItem(null)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  fetchItem()
+}, [id])
 
   const item = useMemo(() => {
-    if (passedItem) {
+    const sourceItem = passedItem || fetchedItem
+
+if (sourceItem) {
       return {
-        ...passedItem,
-        id: passedItem.id ?? id,
-        name: passedItem.name ?? passedItem.itemName ?? 'Reported Item',
-        type: passedItem.type ?? passedItem.reportType ?? 'FOUND',
-        category: passedItem.category ?? 'Other',
-        location: passedItem.location ?? 'Location not provided',
-        date: passedItem.date ?? passedItem.createdAt ?? '2026-11-25',
-        status: passedItem.status ?? 'ACTIVE',
-        image:
-          passedItem.image ??
-          passedItem.imageUrl ??
-          'https://images.unsplash.com/photo-1583947215259-38e31be8751f?w=1200',
+        ...sourceItem,
+        id: sourceItem.id ?? id,
+        name: sourceItem.name ?? sourceItem.itemName ?? 'Reported Item',
+        type: sourceItem.type ?? sourceItem.reportType ?? 'FOUND',
+        category: sourceItem.category ?? 'Other',
+        location: sourceItem.location ?? 'Location not provided',
+        date: sourceItem.date ?? sourceItem.createdAt ?? '2026-11-25',
+        status: sourceItem.status ?? 'ACTIVE',
+       image: sourceItem.image ?? sourceItem.imageUrl ?? null,
         description:
-          passedItem.description ?? 'No description has been provided.',
-        reporter: passedItem.reporter ?? 'FindIt User',
+          sourceItem.description ?? 'No description has been provided.',
+        reporter: sourceItem.reporter ?? 'FindIt User',
         reporterType:
-          passedItem.reporterType ??
-          (passedItem.type === 'LOST' ? 'Item Owner' : 'Finder'),
-        reference: passedItem.reference ?? `FND-${passedItem.id ?? id}`,
+          sourceItem.reporterType ??
+          (sourceItem.type === 'LOST' ? 'Item Owner' : 'Finder'),
+        reference: sourceItem.reference ?? `FND-${sourceItem.id ?? id}`,
       }
     }
 
-    return sampleItems.find((sample) => String(sample.id) === String(id))
-  }, [passedItem, id])
+   return null
+  }, [passedItem, fetchedItem, id])
 
   const isFound = item?.type === 'FOUND'
-
-  const similarItems = useMemo(() => {
-    if (!item) return []
-
-    return sampleItems
-      .filter(
-        (sample) =>
-          String(sample.id) !== String(item.id) &&
-          (sample.category === item.category || sample.type === item.type)
-      )
-      .slice(0, 3)
-  }, [item])
-
+  if (loading && !passedItem) {
+  return (
+    <>
+      <Navbar />
+      <main className="item-details-not-found">
+        <p>Loading item details...</p>
+      </main>
+    </>
+  )
+}
+ const similarItems = []
   if (!item) {
     return (
       <>
@@ -253,8 +163,14 @@ function ItemDetails() {
           <section className="item-details-main">
             <div className="item-details-image-section">
               <div className="item-details-image">
-                <img src={item.image} alt={item.name} />
-
+                {item.image ? (
+  <img src={item.image} alt={item.name} />
+) : (
+  <div className="item-no-image">
+    <Package size={60} />
+    <span>No image available</span>
+  </div>
+)}
                 <span
                   className={`item-type-badge ${isFound ? 'found' : 'lost'}`}
                 >

@@ -369,3 +369,39 @@
     height: 52px;
   }
 }
+
+/* Login Error Notification */
+.login-error {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 14px 16px;
+  margin: 0 0 20px;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  border-left: 4px solid #e11d48;
+  border-radius: 10px;
+  color: #be123c;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.5;
+  animation: loginErrorAppear 0.3s ease;
+}
+
+.login-error svg {
+  flex-shrink: 0;
+  color: #e11d48;
+}
+
+@keyframes loginErrorAppear {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

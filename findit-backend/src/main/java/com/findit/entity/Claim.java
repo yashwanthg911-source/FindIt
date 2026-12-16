@@ -11,6 +11,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.EnumType;
 import java.time.LocalDateTime;
 import jakarta.persistence.PrePersist;
+import java.time.LocalDate;
 @Entity
 @Table(name = "claims")
 public class Claim {
@@ -24,13 +25,33 @@ public class Claim {
 	@JoinColumn(name = "user_id", nullable = false)
 	private User user;
 	
-	@Column(nullable = false, length = 1000)
-	private String verificationDetails;
+	@Column
+	private LocalDate lostDate;
+
+	@Column
+	private String identifyingDetails;
+
+	@Column(length = 500)
+	private String additionalMessage;
+
+	@Column(length = 1000)
+	private String attachmentUrl;
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false)
 	private ClaimStatus status = ClaimStatus.PENDING;
 	@Column(nullable = false, updatable = false)
 	private LocalDateTime createdAt;
+	
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
+	private PhoneShareStatus finderPhoneShareStatus =
+	        PhoneShareStatus.NOT_REQUESTED;
+
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
+	private PhoneShareStatus claimantPhoneShareStatus =
+	        PhoneShareStatus.NOT_REQUESTED;
+	
 	@PrePersist
 	public void setCreatedAt() {
 	    this.createdAt = LocalDateTime.now();
@@ -53,11 +74,36 @@ public class Claim {
 	public void setUser(User user) {
 		this.user = user;
 	}
-	public String getVerificationDetails() {
-		return verificationDetails;
+	public LocalDate getLostDate() {
+	    return lostDate;
 	}
-	public void setVerificationDetails(String verificationDetails) {
-		this.verificationDetails = verificationDetails;
+
+	public void setLostDate(LocalDate lostDate) {
+	    this.lostDate = lostDate;
+	}
+
+	public String getIdentifyingDetails() {
+	    return identifyingDetails;
+	}
+
+	public void setIdentifyingDetails(String identifyingDetails) {
+	    this.identifyingDetails = identifyingDetails;
+	}
+
+	public String getAdditionalMessage() {
+	    return additionalMessage;
+	}
+
+	public void setAdditionalMessage(String additionalMessage) {
+	    this.additionalMessage = additionalMessage;
+	}
+
+	public String getAttachmentUrl() {
+	    return attachmentUrl;
+	}
+
+	public void setAttachmentUrl(String attachmentUrl) {
+	    this.attachmentUrl = attachmentUrl;
 	}
 	public ClaimStatus getStatus() {
 		return status;
@@ -70,5 +116,20 @@ public class Claim {
 	}
 	public void setCreatedAt(LocalDateTime createdAt) {
 		this.createdAt = createdAt;
+	}
+	public PhoneShareStatus getFinderPhoneShareStatus() {
+	    return finderPhoneShareStatus;
+	}
+
+	public void setFinderPhoneShareStatus(PhoneShareStatus finderPhoneShareStatus) {
+	    this.finderPhoneShareStatus = finderPhoneShareStatus;
+	}
+
+	public PhoneShareStatus getClaimantPhoneShareStatus() {
+	    return claimantPhoneShareStatus;
+	}
+
+	public void setClaimantPhoneShareStatus(PhoneShareStatus claimantPhoneShareStatus) {
+	    this.claimantPhoneShareStatus = claimantPhoneShareStatus;
 	}
 }

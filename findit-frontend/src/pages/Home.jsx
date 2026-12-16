@@ -1,6 +1,8 @@
 
 import './Home.css'
 import Navbar from '../components/Navbar.jsx'
+import { useNavigate, useLocation } from 'react-router-dom'
+import { useEffect, useState } from 'react'
 import {
   ShieldCheck,
   Search,
@@ -44,10 +46,57 @@ const recentItems = [
       'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=700&q=85'
   }
 ]
+
 function Home() {
+  const navigate = useNavigate()
+  const location = useLocation()
+const registrationSuccess = location.state?.registrationSuccess
+const logoutSuccess = new URLSearchParams(location.search).get('logoutSuccess') === 'true'
+
+const loginSuccess =
+  new URLSearchParams(location.search).get('loginSuccess') === 'true'
+
+const [showRegistrationToast, setShowRegistrationToast] = useState(
+  Boolean(registrationSuccess || logoutSuccess || loginSuccess)
+)
+useEffect(() => {
+  if (registrationSuccess || logoutSuccess || loginSuccess) {
+    const timer = setTimeout(() => {
+      setShowRegistrationToast(false)
+
+      navigate('/', {
+        replace: true,
+        state: null
+      })
+    }, 4000)
+
+    return () => clearTimeout(timer)
+  }
+}, [registrationSuccess, navigate])
   return (
     <main className="home-page">
+     {showRegistrationToast && (
+  <div className="registration-success-toast">
+    <Check size={20} />
+    <div>
+   <strong>
+  {loginSuccess
+    ? 'Logged in successfully!'
+    : logoutSuccess
+      ? 'Logged out successfully!'
+      : 'Welcome to FindIt!'}
+</strong>
 
+<span>
+  {loginSuccess
+    ? 'Welcome back to FindIt!'
+    : logoutSuccess
+      ? 'You have been logged out of your account.'
+      : 'Your account has been created successfully.'}
+</span>
+    </div>
+  </div>
+)}
       {/* Decorative Background */}
       <div className="bg-circle-glow"></div>
       <div className="bg-dots">
@@ -105,13 +154,19 @@ function Home() {
           </p>
 
           <div className="hero-cta-group">
-            <button className="btn-primary-lg">
+            <button
+  className="btn-primary-lg"
+  onClick={() => navigate('/items')}
+>
               <Search size={20} />
               Explore Items
               <ArrowRight size={19} />
             </button>
 
-            <button className="btn-outline-lg">
+           <button
+  className="btn-outline-lg"
+  onClick={() => navigate('/report')}
+>
               <PencilLine size={19} />
               Report an Item
             </button>
@@ -256,7 +311,10 @@ function Home() {
       </p>
     </div>
 
-    <button className="view-all-btn">
+    <button
+  className="view-all-btn"
+  onClick={() => navigate('/items')}
+>
       View All Items
       <ArrowUpRight size={18} />
     </button>
@@ -299,7 +357,10 @@ function Home() {
             </span>
           </div>
 
-          <button className="item-view-btn">
+          <button
+  className="item-view-btn"
+  onClick={() => navigate(`/items/${item.id}`)}
+>
             View Details
             <ArrowRight size={17} />
           </button>
@@ -332,11 +393,17 @@ function Home() {
     </p>
 
     <div className="cta-buttons">
-      <button className="cta-primary">
+      <button
+  className="cta-primary"
+  onClick={() => navigate('/report')}
+>
         Report Lost Item <ArrowRight size={18} />
       </button>
 
-      <button className="cta-secondary">
+      <button
+  className="cta-secondary"
+  onClick={() => navigate('/report')}
+>
         Report Found Item <Handshake size={18} />
       </button>
     </div>

@@ -18,6 +18,7 @@ import {
   LockKeyhole
 } from 'lucide-react'
 import Navbar from '../components/Navbar'
+import api from '../api/axiosConfig'
 import './ClaimSubmission.css'
 
 function ClaimSubmission() {
@@ -25,6 +26,8 @@ function ClaimSubmission() {
   const location = useLocation()
 
   const item = location.state?.item
+  console.log('Selected item:', item)
+console.log('Selected item ID:', item?.id)
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -39,6 +42,7 @@ function ClaimSubmission() {
   const [agreed, setAgreed] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const itemName =
     item?.name || item?.itemName || 'Reported Item'
@@ -92,22 +96,62 @@ function ClaimSubmission() {
     setAttachment(null)
   }
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
+ const handleSubmit = async (e) => {
+  e.preventDefault()
 
-    if (!agreed) {
-      setError('Please confirm that the information provided is accurate.')
-      return
-    }
-
-    if (!item) {
-      setError('Item information is missing. Please return to Browse Items and select an item.')
-      return
-    }
-
-    setError('')
-    setSubmitted(true)
+  if (!agreed) {
+    setError('Please confirm that the information provided is accurate.')
+    return
   }
+
+  if (!item || !item.id) {
+    setError('Item information is missing. Please return to Browse Items and select an item.')
+    return
+  }
+
+  setError('')
+  setIsSubmitting(true)
+
+  
+try {
+  let attachmentUrl = null
+
+  // Upload attachment only if the user selected a file
+  if (attachment) {
+    const uploadData = new FormData()
+    uploadData.append('file', attachment)
+
+    const uploadResponse = await api.post(
+      '/images/upload-claim-attachment',
+      uploadData
+    )
+
+    attachmentUrl = uploadResponse.data.attachmentUrl
+  }
+
+  // Submit claim with the uploaded attachment URL
+  await api.post(`/items/${item.id}/claims`, {
+    lostDate: formData.lostDate,
+    identifyingDetails: formData.identifyingDetails,
+    additionalMessage: formData.additionalMessage,
+    attachmentUrl: attachmentUrl
+  })
+
+  setSubmitted(true)
+
+} catch (error) {
+  console.error('Claim submission failed:', error)
+  console.log('Backend error response:', error.response?.data)
+
+  setError(
+    error.response?.data?.message ||
+    'Unable to submit your claim. Please try again.'
+  )
+}
+ finally {
+    setIsSubmitting(false)
+  }
+}
 
   if (submitted) {
     return (
@@ -126,11 +170,11 @@ function ClaimSubmission() {
 
             <h1>Your claim has been submitted!</h1>
 
-            <p>
-              Your claim for <strong>{itemName}</strong> has been
-              recorded in this demo. The verification process
-              will be connected to the backend later.
-            </p>
+           <p>
+  Your claim for <strong>{itemName}</strong> has been
+  successfully submitted. The item owner will review
+  your claim and update its status.
+</p>
 
             <div className="claim-success-info">
               <ShieldCheck size={20} />
@@ -432,13 +476,14 @@ function ClaimSubmission() {
                   </div>
                 )}
 
-                <button
-                  type="submit"
-                  className="claim-submit-btn"
-                >
-                  <ShieldCheck size={19} />
-                  Submit Claim
-                </button>
+               <button
+  type="submit"
+  className="claim-submit-btn"
+  disabled={isSubmitting}
+>
+  <ShieldCheck size={19} />
+  {isSubmitting ? 'Submitting...' : 'Submit Claim'}
+</button>
 
                 <p className="claim-form-footer">
                   <LockKeyhole size={14} />

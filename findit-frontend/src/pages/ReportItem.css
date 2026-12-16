@@ -759,3 +759,9 @@
   font-size: 12px;
   font-weight: 500;
 }
+.register-error {
+  color: #dc2626;
+  font-size: 13px;
+  margin: 8px 0 12px;
+  font-weight: 500;
+}

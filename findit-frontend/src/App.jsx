@@ -14,6 +14,7 @@ import MyClaims from './pages/MyClaims'
 import ItemDetails from './pages/ItemDetails'
 import ClaimSubmission from './pages/ClaimSubmission'
 import EditReport from './pages/EditReport'
+import ViewClaims from './pages/ViewClaims'
 
 import { useEffect } from 'react';
 import api from './api/axiosConfig';
@@ -42,6 +43,7 @@ function App() {
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/my-reports" element={<MyReports />} />
+          <Route path="/my-reports/:itemId/claims" element={<ViewClaims />} />
           <Route path="/my-claims" element={<MyClaims />} />
           <Route path="/items/:id" element={<ItemDetails />} />
           <Route path="/claim" element={<ClaimSubmission />} />
