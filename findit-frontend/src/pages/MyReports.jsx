@@ -249,6 +249,31 @@ const handleApproveClaim = async (claimId) => {
     )
   }
 }
+
+const handleResolveReport = async (reportId) => {
+  try {
+    await api.patch(`/items/${reportId}/resolve`)
+
+    setReports(previous =>
+      previous.map(report =>
+        report.id === reportId
+          ? { ...report, status: 'RESOLVED' }
+          : report
+      )
+    )
+
+    setSelectedReport(null)
+
+  } catch (error) {
+    console.error('Failed to resolve report:', error)
+
+    alert(
+      error.response?.data?.message ||
+      'Unable to resolve this report. Please try again.'
+    )
+  }
+}
+
 const handleRejectClaim = async (claimId) => {
   try {
     await api.patch(`/claims/${claimId}/reject`)
@@ -653,6 +678,14 @@ const handleRejectClaim = async (claimId) => {
                 <Pencil size={16} />
                 Edit Report
               </button>
+              {selectedReport.status !== 'RESOLVED' && (
+  <button
+   className="my-report-modal-resolve"
+    onClick={() => handleResolveReport(selectedReport.id)}
+  >
+    Mark as Resolved
+  </button>
+)}
             </div>
           </div>
         </div>

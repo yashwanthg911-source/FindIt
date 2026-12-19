@@ -1,5 +1,8 @@
 package com.findit.controller;
+
 import java.util.List;
+import com.findit.dto.ItemStatisticsResponse;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -23,159 +26,137 @@ import org.springframework.web.bind.annotation.PathVariable;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+
 @RestController
 public class ItemController {
-	
+
 	private final ItemService itemService;
 
 	public ItemController(ItemService itemService) {
-	    this.itemService = itemService;
+		this.itemService = itemService;
 	}
-	
+
 	@PostMapping("/api/items")
-	public ResponseEntity<ItemResponse> createItem(
-	        @Valid @RequestBody ItemRequest request,
-	        @AuthenticationPrincipal Jwt jwt) {
+	public ResponseEntity<ItemResponse> createItem(@Valid @RequestBody ItemRequest request,
+			@AuthenticationPrincipal Jwt jwt) {
 
-	    Long userId = Long.valueOf(jwt.getSubject());
+		Long userId = Long.valueOf(jwt.getSubject());
 
-	    ItemResponse savedItem = itemService.saveItem(request, userId);
+		ItemResponse savedItem = itemService.saveItem(request, userId);
 
-	    return ResponseEntity.status(HttpStatus.CREATED).body(savedItem);
+		return ResponseEntity.status(HttpStatus.CREATED).body(savedItem);
 	}
-	
-	
+
 	@GetMapping("/api/items/{id}")
 	public ItemResponse getItemById(@PathVariable Long id) {
-	    return itemService.getItemById(id);
+		return itemService.getItemById(id);
 	}
-	
+
 	@PutMapping("/api/items/{id}")
-	public ResponseEntity<ItemResponse> updateItem(
-	        @PathVariable Long id,
-	        @Valid @RequestBody ItemRequest request,
-	        @AuthenticationPrincipal Jwt jwt) {
+	public ResponseEntity<ItemResponse> updateItem(@PathVariable Long id, @Valid @RequestBody ItemRequest request,
+			@AuthenticationPrincipal Jwt jwt) {
 
-	    Long userId = Long.valueOf(jwt.getSubject());
+		Long userId = Long.valueOf(jwt.getSubject());
 
-	    ItemResponse updatedItem = itemService.updateItem(id, request, userId);
+		ItemResponse updatedItem = itemService.updateItem(id, request, userId);
 
-	    return ResponseEntity.ok(updatedItem);
+		return ResponseEntity.ok(updatedItem);
 	}
-	
+
 	@DeleteMapping("/api/items/{id}")
-	public ResponseEntity<Void> deleteItem(
-	        @PathVariable Long id,
-	        @AuthenticationPrincipal Jwt jwt) {
+	public ResponseEntity<Void> deleteItem(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
 
-	    Long userId = Long.valueOf(jwt.getSubject());
+		Long userId = Long.valueOf(jwt.getSubject());
 
-	    itemService.deleteItem(id, userId);
+		itemService.deleteItem(id, userId);
 
-	    return ResponseEntity.noContent().build();
+		return ResponseEntity.noContent().build();
 	}
-	
+
+	@PatchMapping("/api/items/{id}/resolve")
+	public ResponseEntity<ItemResponse> resolveItem(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+
+		Long userId = Long.valueOf(jwt.getSubject());
+
+		ItemResponse resolvedItem = itemService.resolveItem(id, userId);
+
+		return ResponseEntity.ok(resolvedItem);
+	}
+
 	@GetMapping("/api/items/search")
-	public Page<ItemResponse> searchItems(
-	        @RequestParam(required = false) String itemName,
-	        @RequestParam(required = false) String location,
-	        @RequestParam(required = false) ReportType reportType,
-	        @RequestParam(defaultValue = "0") int page,
-	        @RequestParam(defaultValue = "10") int size,
-	        @RequestParam(defaultValue = "createdAt") String sortBy,
-	        @RequestParam(defaultValue = "desc") String direction) {
+	public Page<ItemResponse> searchItems(@RequestParam(required = false) String itemName,
+			@RequestParam(required = false) String location, @RequestParam(required = false) ReportType reportType,
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
+			@RequestParam(defaultValue = "createdAt") String sortBy,
+			@RequestParam(defaultValue = "desc") String direction) {
 
-	    if (!sortBy.equals("createdAt")
-	            && !sortBy.equals("itemName")
-	            && !sortBy.equals("location")) {
-	        throw new ResponseStatusException(
-	                HttpStatus.BAD_REQUEST, "Invalid sorting field");
-	    }
+		if (!sortBy.equals("createdAt") && !sortBy.equals("itemName") && !sortBy.equals("location")) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid sorting field");
+		}
 
-	    if (!direction.equalsIgnoreCase("asc")
-	            && !direction.equalsIgnoreCase("desc")) {
-	        throw new ResponseStatusException(
-	                HttpStatus.BAD_REQUEST, "Invalid sorting direction");
-	    }
+		if (!direction.equalsIgnoreCase("asc") && !direction.equalsIgnoreCase("desc")) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid sorting direction");
+		}
 
-	    Sort sort = direction.equalsIgnoreCase("asc")
-	            ? Sort.by(sortBy).ascending()
-	            : Sort.by(sortBy).descending();
+		Sort sort = direction.equalsIgnoreCase("asc") ? Sort.by(sortBy).ascending() : Sort.by(sortBy).descending();
 
-	    Pageable pageable = PageRequest.of(page, size, sort);
+		Pageable pageable = PageRequest.of(page, size, sort);
 
-	    return itemService.searchItems(
-	            itemName, location, reportType, null, pageable);
+		return itemService.searchItems(itemName, location, reportType, null, pageable);
 	}
-	
+
 	@GetMapping("/api/items/sort")
 	public List<ItemResponse> getItemsSortedByDate() {
-	    return itemService.getItemsSortedByDate();
+		return itemService.getItemsSortedByDate();
 	}
-	
 
 	@GetMapping("/api/items")
-	public Page<ItemResponse> getAllItems(
-	        @RequestParam(required = false) String itemName,
-	        @RequestParam(required = false) String location,
-	        @RequestParam(required = false) ReportType reportType,
-	        @RequestParam(required = false) List<String> categories,
-	        @RequestParam(defaultValue = "0") int page,
-	        @RequestParam(defaultValue = "10") int size,
-	        @RequestParam(defaultValue = "createdAt") String sortBy,
-	        @RequestParam(defaultValue = "desc") String direction) {
+	public Page<ItemResponse> getAllItems(@RequestParam(required = false) String itemName,
+			@RequestParam(required = false) String location, @RequestParam(required = false) ReportType reportType,
+			@RequestParam(required = false) List<String> categories, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "10") int size, @RequestParam(defaultValue = "createdAt") String sortBy,
+			@RequestParam(defaultValue = "desc") String direction) {
 
-	    if (!sortBy.equals("createdAt")
-	            && !sortBy.equals("itemName")
-	            && !sortBy.equals("location")) {
+		if (!sortBy.equals("createdAt") && !sortBy.equals("itemName") && !sortBy.equals("location")) {
 
-	        throw new ResponseStatusException(
-	                HttpStatus.BAD_REQUEST,
-	                "Invalid sorting field"
-	        );
-	    }
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid sorting field");
+		}
 
-	    if (!direction.equalsIgnoreCase("asc")
-	            && !direction.equalsIgnoreCase("desc")) {
+		if (!direction.equalsIgnoreCase("asc") && !direction.equalsIgnoreCase("desc")) {
 
-	        throw new ResponseStatusException(
-	                HttpStatus.BAD_REQUEST,
-	                "Invalid sorting direction"
-	        );
-	    }
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid sorting direction");
+		}
 
-	    Sort sort = direction.equalsIgnoreCase("asc")
-	            ? Sort.by(sortBy).ascending()
-	            : Sort.by(sortBy).descending();
+		Sort sort = direction.equalsIgnoreCase("asc") ? Sort.by(sortBy).ascending() : Sort.by(sortBy).descending();
 
-	    Pageable pageable = PageRequest.of(page, size, sort);
+		Pageable pageable = PageRequest.of(page, size, sort);
 
-	    return itemService.searchItems(
-	            itemName,
-	            location,
-	            reportType,
-	            categories,
-	            pageable
-	    );
+		return itemService.searchItems(itemName, location, reportType, categories, pageable);
 	}
-	
+
 	@GetMapping("/api/items/my-reports")
-	public ResponseEntity<List<ItemResponse>> getMyReports(
-	        @AuthenticationPrincipal Jwt jwt) {
+	public ResponseEntity<List<ItemResponse>> getMyReports(@AuthenticationPrincipal Jwt jwt) {
 
-	    Long userId = Long.valueOf(jwt.getSubject());
+		Long userId = Long.valueOf(jwt.getSubject());
 
-	    List<ItemResponse> items = itemService.getMyReports(userId);
+		List<ItemResponse> items = itemService.getMyReports(userId);
 
-	    return ResponseEntity.ok(items);
+		return ResponseEntity.ok(items);
 	}
-	
+
 	@GetMapping("/api/admin/items")
-	public ResponseEntity<Page<ItemResponse>> getAllItemsForAdmin(
-	        Pageable pageable) {
+	public ResponseEntity<Page<ItemResponse>> getAllItemsForAdmin(Pageable pageable) {
 
-	    Page<ItemResponse> items = itemService.getAllItems(pageable);
+		Page<ItemResponse> items = itemService.getAllItems(pageable);
 
-	    return ResponseEntity.ok(items);
+		return ResponseEntity.ok(items);
+	}
+
+	@GetMapping("/api/items/statistics")
+	public ResponseEntity<ItemStatisticsResponse> getItemStatistics() {
+
+		ItemStatisticsResponse statistics = itemService.getItemStatistics();
+
+		return ResponseEntity.ok(statistics);
 	}
 }

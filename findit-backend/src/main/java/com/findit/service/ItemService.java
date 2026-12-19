@@ -1,5 +1,8 @@
 package com.findit.service;
+
 import org.springframework.transaction.annotation.Transactional;
+import com.findit.dto.ItemStatisticsResponse;
+import com.findit.entity.ItemStatus;
 import com.findit.repository.ClaimRepository;
 import com.findit.repository.UserRepository;
 import org.springframework.data.domain.Sort;
@@ -16,278 +19,244 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import com.findit.dto.ItemResponse;
+
 @Service
 public class ItemService {
 	private final ItemRepository itemRepository;
 	private final UserRepository userRepository;
 	private final ClaimRepository claimRepository;
-	public ItemService(
-	        ItemRepository itemRepository,
-	        UserRepository userRepository,
-	        ClaimRepository claimRepository) {
 
-	    this.itemRepository = itemRepository;
-	    this.userRepository = userRepository;
-	    this.claimRepository = claimRepository;
+	public ItemService(ItemRepository itemRepository, UserRepository userRepository, ClaimRepository claimRepository) {
+
+		this.itemRepository = itemRepository;
+		this.userRepository = userRepository;
+		this.claimRepository = claimRepository;
 	}
-	
+
 	public ItemResponse saveItem(ItemRequest request, Long userId) {
 
-	    Item item = new Item();
-	    item.setItemName(request.getItemName());
-	    item.setDescription(request.getDescription());
-	    item.setLocation(request.getLocation());
-	    item.setReportType(request.getReportType());
-	    item.setColor(request.getColor());
-	    item.setCategory(request.getCategory());
-	    item.setImageUrl(request.getImageUrl());
-	    item.setItemDate(request.getItemDate());
-	    User user = userRepository.findById(userId)
-	            .orElseThrow(() -> new ResponseStatusException(
-	                    HttpStatus.NOT_FOUND,
-	                    "User not found"
-	            ));
+		Item item = new Item();
+		item.setItemName(request.getItemName());
+		item.setDescription(request.getDescription());
+		item.setLocation(request.getLocation());
+		item.setReportType(request.getReportType());
+		item.setColor(request.getColor());
+		item.setCategory(request.getCategory());
+		item.setImageUrl(request.getImageUrl());
+		item.setItemDate(request.getItemDate());
+		User user = userRepository.findById(userId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
-	    item.setUser(user);
+		item.setUser(user);
 
-	    Item savedItem = itemRepository.save(item);
+		Item savedItem = itemRepository.save(item);
 
-	    return mapToItemResponse(savedItem);
+		return mapToItemResponse(savedItem);
 	}
-	
+
 	public List<ItemResponse> getAllItems() {
 
-	    List<Item> items = itemRepository.findAll();
+		List<Item> items = itemRepository.findAll();
 
-	    return items.stream()
-	            .map(this::mapToItemResponse)
-	            .toList();
+		return items.stream().map(this::mapToItemResponse).toList();
 	}
-	
+
 	public ItemResponse getItemById(Long id) {
 
-	    Item item = itemRepository.findById(id)
-	            .orElseThrow(() -> new ResponseStatusException(
-	                    HttpStatus.NOT_FOUND,
-	                    "Item not found with id: " + id
-	            ));
+		Item item = itemRepository.findById(id)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found with id: " + id));
 
-	    return mapToItemResponse(item);
+		return mapToItemResponse(item);
 	}
-	
-	public ItemResponse updateItem(
-	        Long id, ItemRequest request, Long userId) {
 
-	    Item item = itemRepository.findById(id)
-	            .orElseThrow(() -> new ResponseStatusException(
-	                    HttpStatus.NOT_FOUND,
-	                    "Item not found with id: " + id
-	            ));
+	public ItemResponse updateItem(Long id, ItemRequest request, Long userId) {
 
-	    if (item.getUser() == null ||
-	            !item.getUser().getId().equals(userId)) {
+		Item item = itemRepository.findById(id)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found with id: " + id));
 
-	        throw new ResponseStatusException(
-	                HttpStatus.FORBIDDEN,
-	                "You are not allowed to update this item"
-	        );
-	    }
+		if (item.getUser() == null || !item.getUser().getId().equals(userId)) {
 
-	    item.setItemName(request.getItemName());
-	    item.setDescription(request.getDescription());
-	    item.setLocation(request.getLocation());
-	    item.setColor(request.getColor());
-	    item.setReportType(request.getReportType());
-	    item.setCategory(request.getCategory());
-	    item.setImageUrl(request.getImageUrl());
-	    Item updatedItem = itemRepository.save(item);
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not allowed to update this item");
+		}
 
-	    return mapToItemResponse(updatedItem);
+		item.setItemName(request.getItemName());
+		item.setDescription(request.getDescription());
+		item.setLocation(request.getLocation());
+		item.setColor(request.getColor());
+		item.setReportType(request.getReportType());
+		item.setCategory(request.getCategory());
+		item.setImageUrl(request.getImageUrl());
+		Item updatedItem = itemRepository.save(item);
+
+		return mapToItemResponse(updatedItem);
 	}
+
 	@Transactional
 	public void deleteItem(Long id, Long userId) {
 
-	    Item item = itemRepository.findById(id)
-	            .orElseThrow(() -> new ResponseStatusException(
-	                    HttpStatus.NOT_FOUND,
-	                    "Item not found with id: " + id
-	            ));
+		Item item = itemRepository.findById(id)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found with id: " + id));
 
-	    if (item.getUser() == null ||
-	            !item.getUser().getId().equals(userId)) {
+		if (item.getUser() == null || !item.getUser().getId().equals(userId)) {
 
-	        throw new ResponseStatusException(
-	                HttpStatus.FORBIDDEN,
-	                "You are not allowed to delete this item"
-	        );
-	    }
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not allowed to delete this item");
+		}
 
-	    claimRepository.deleteByItem_Id(id);
+		claimRepository.deleteByItem_Id(id);
 
-	    itemRepository.delete(item);
+		itemRepository.delete(item);
 	}
-	
+
+	public ItemResponse resolveItem(Long id, Long userId) {
+
+		Item item = itemRepository.findById(id)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found"));
+
+		if (item.getUser() == null || !item.getUser().getId().equals(userId)) {
+
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not allowed to resolve this item");
+		}
+
+		if (item.getItemStatus() == ItemStatus.RESOLVED) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "This item is already resolved");
+		}
+
+		item.setItemStatus(ItemStatus.RESOLVED);
+
+		Item updatedItem = itemRepository.save(item);
+
+		return mapToItemResponse(updatedItem);
+	}
+
 	public List<ItemResponse> searchByReportType(ReportType reportType) {
 
-	    List<Item> items = itemRepository.findByReportType(reportType);
+		List<Item> items = itemRepository.findByReportType(reportType);
 
-	    return items.stream()
-	            .map(this::mapToItemResponse)
-	            .toList();
+		return items.stream().map(this::mapToItemResponse).toList();
 	}
-	
+
 	public List<ItemResponse> searchByItemName(String itemName) {
 
-	    List<Item> items =
-	            itemRepository.findByItemNameContainingIgnoreCase(itemName);
+		List<Item> items = itemRepository.findByItemNameContainingIgnoreCase(itemName);
 
-	    return items.stream()
-	            .map(this::mapToItemResponse)
-	            .toList();
+		return items.stream().map(this::mapToItemResponse).toList();
 	}
+
 	public List<ItemResponse> searchByLocation(String location) {
 
-	    List<Item> items =
-	            itemRepository.findByLocationContainingIgnoreCase(location);
+		List<Item> items = itemRepository.findByLocationContainingIgnoreCase(location);
 
-	    return items.stream()
-	            .map(this::mapToItemResponse)
-	            .toList();
+		return items.stream().map(this::mapToItemResponse).toList();
 	}
-	public List<ItemResponse> searchByItemNameAndLocation(
-	        String itemName, String location) {
 
-	    List<Item> items =
-	            itemRepository
-	                    .findByItemNameContainingIgnoreCaseAndLocationContainingIgnoreCase(
-	                            itemName, location);
+	public List<ItemResponse> searchByItemNameAndLocation(String itemName, String location) {
 
-	    return items.stream()
-	            .map(this::mapToItemResponse)
-	            .toList();
+		List<Item> items = itemRepository.findByItemNameContainingIgnoreCaseAndLocationContainingIgnoreCase(itemName,
+				location);
+
+		return items.stream().map(this::mapToItemResponse).toList();
 	}
-	
-	public List<ItemResponse> searchByItemNameAndLocationAndReportType(
-	        String itemName, String location, ReportType reportType) {
 
-	    List<Item> items =
-	            itemRepository.findByItemNameContainingIgnoreCaseAndLocationContainingIgnoreCaseAndReportType(
-	                    itemName, location, reportType);
+	public List<ItemResponse> searchByItemNameAndLocationAndReportType(String itemName, String location,
+			ReportType reportType) {
 
-	    return items.stream()
-	            .map(this::mapToItemResponse)
-	            .toList();
+		List<Item> items = itemRepository
+				.findByItemNameContainingIgnoreCaseAndLocationContainingIgnoreCaseAndReportType(itemName, location,
+						reportType);
+
+		return items.stream().map(this::mapToItemResponse).toList();
 	}
-	
-	public List<ItemResponse> searchByItemNameAndReportType(
-	        String itemName, ReportType reportType) {
 
-	    List<Item> items =
-	            itemRepository.findByItemNameContainingIgnoreCaseAndReportType(
-	                    itemName, reportType);
+	public List<ItemResponse> searchByItemNameAndReportType(String itemName, ReportType reportType) {
 
-	    return items.stream()
-	            .map(this::mapToItemResponse)
-	            .toList();
+		List<Item> items = itemRepository.findByItemNameContainingIgnoreCaseAndReportType(itemName, reportType);
+
+		return items.stream().map(this::mapToItemResponse).toList();
 	}
-	
-	public List<ItemResponse> searchByLocationAndReportType(
-	        String location, ReportType reportType) {
 
-	    List<Item> items =
-	            itemRepository.findByLocationContainingIgnoreCaseAndReportType(
-	                    location, reportType);
+	public List<ItemResponse> searchByLocationAndReportType(String location, ReportType reportType) {
 
-	    return items.stream()
-	            .map(this::mapToItemResponse)
-	            .toList();
+		List<Item> items = itemRepository.findByLocationContainingIgnoreCaseAndReportType(location, reportType);
+
+		return items.stream().map(this::mapToItemResponse).toList();
 	}
-	
-	
+
 	public Page<ItemResponse> getAllItems(Pageable pageable) {
 
-	    Page<Item> items = itemRepository.findAll(pageable);
+		Page<Item> items = itemRepository.findAll(pageable);
 
-	    return items.map(this::mapToItemResponse);
+		return items.map(this::mapToItemResponse);
 	}
-	
+
 	public List<ItemResponse> getItemsSortedByDate() {
 
-	    List<Item> items = itemRepository.findAll(
-	            Sort.by("createdAt").descending()
-	    );
+		List<Item> items = itemRepository.findAll(Sort.by("createdAt").descending());
 
-	    return items.stream()
-	            .map(this::mapToItemResponse)
-	            .toList();
+		return items.stream().map(this::mapToItemResponse).toList();
 	}
-	public Page<ItemResponse> getItemsByReportType(
-	        ReportType reportType, Pageable pageable) {
 
-	    Page<Item> items =
-	            itemRepository.findByReportType(reportType, pageable);
+	public Page<ItemResponse> getItemsByReportType(ReportType reportType, Pageable pageable) {
 
-	    return items.map(this::mapToItemResponse);
+		Page<Item> items = itemRepository.findByReportType(reportType, pageable);
+
+		return items.map(this::mapToItemResponse);
 	}
-	
-	public Page<ItemResponse> searchItems(
-	        String itemName,
-	        String location,
-	        ReportType reportType,
-	        List<String> categories,
-	        Pageable pageable) {
 
-	    Page<Item> items;
+	public Page<ItemResponse> searchItems(String itemName, String location, ReportType reportType,
+			List<String> categories, Pageable pageable) {
 
-	    if (categories == null || categories.isEmpty()) {
-	        items = itemRepository.searchItems(
-	                itemName,
-	                location,
-	                reportType,
-	                pageable
-	        );
-	    } else {
-	        items = itemRepository.searchItemsByCategories(
-	                itemName,
-	                location,
-	                reportType,
-	                categories,
-	                pageable
-	        );
-	    }
+		Page<Item> items;
 
-	    return items.map(this::mapToItemResponse);
+		if (categories == null || categories.isEmpty()) {
+			items = itemRepository.searchItems(itemName, location, reportType, pageable);
+		} else {
+			items = itemRepository.searchItemsByCategories(itemName, location, reportType, categories, pageable);
+		}
+
+		return items.map(this::mapToItemResponse);
 	}
+
 	public List<ItemResponse> getMyReports(Long userId) {
 
-	    List<Item> items = itemRepository.findByUser_Id(userId);
+		List<Item> items = itemRepository.findByUser_Id(userId);
 
-	    return items.stream()
-	            .map(this::mapToItemResponse)
-	            .toList();
+		return items.stream().map(this::mapToItemResponse).toList();
 	}
-	
+
 	private ItemResponse mapToItemResponse(Item item) {
 
-	    ItemResponse response = new ItemResponse();
+		ItemResponse response = new ItemResponse();
 
-	    response.setId(item.getId());
-	    response.setItemName(item.getItemName());
-	    response.setDescription(item.getDescription());
-	    response.setLocation(item.getLocation());
-	    response.setColor(item.getColor());
-	    response.setCategory(item.getCategory());
-	    response.setImageUrl(item.getImageUrl());
-	    response.setReportType(item.getReportType());
-	    response.setStatus(item.getItemStatus());
-	    response.setCreatedAt(item.getCreatedAt());
-	    response.setItemDate(item.getItemDate());
+		response.setId(item.getId());
+		response.setItemName(item.getItemName());
+		response.setDescription(item.getDescription());
+		response.setLocation(item.getLocation());
+		response.setColor(item.getColor());
+		response.setCategory(item.getCategory());
+		response.setImageUrl(item.getImageUrl());
+		response.setReportType(item.getReportType());
+		response.setStatus(item.getItemStatus());
+		response.setCreatedAt(item.getCreatedAt());
+		response.setItemDate(item.getItemDate());
 
-	    if (item.getUser() != null) {
-	        response.setUserId(item.getUser().getId());
-	        response.setUserName(item.getUser().getName());
-	    }
+		if (item.getUser() != null) {
+			response.setUserId(item.getUser().getId());
+			response.setUserName(item.getUser().getName());
+		}
 
-	    return response;
+		return response;
+	}
+
+	public ItemStatisticsResponse getItemStatistics() {
+
+		long lostItems = itemRepository.countByReportType(ReportType.LOST);
+
+		long foundItems = itemRepository.countByReportType(ReportType.FOUND);
+
+		long resolvedItems = itemRepository.countByStatus(ItemStatus.RESOLVED);
+
+		long activeReports = itemRepository.countByStatus(ItemStatus.ACTIVE);
+
+		return new ItemStatisticsResponse(lostItems, foundItems, resolvedItems, activeReports);
 	}
 }

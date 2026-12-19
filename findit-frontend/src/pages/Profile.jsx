@@ -553,9 +553,12 @@ setSuccessMessage('')
       <p>Update your password to keep your account secure.</p>
     </div>
 
-    <button className="profile-setting-btn">
-      Change Password
-    </button>
+  <button
+  className="profile-setting-btn"
+  onClick={() => navigate('/forgot-password')}
+>
+  Change Password
+</button>
   </div>
 
   <div className="profile-setting-item">
